@@ -426,7 +426,7 @@
 <!-- sim_common__readout_frame -->
 <g id="node28" class="node">
 <title>sim_common__readout_frame</title>
-<g id="a_node28"><a xlink:title="Observe with the WCU black&#45;body aperture at bb_aperture; read out one frame.">
+<g id="a_node28"><a xlink:title="Observe with the WCU black&#45;body aperture at bb_aperture; read out one frame. If a&#10;ScopeSim Source is given, it is observed too (in WCU modes on top of the WCU&#10;background sources, and through the WCU source&#39;s transmission curve).">
 <ellipse fill="none" stroke="black" cx="693.62" cy="-1380" rx="129.58" ry="41.72"/>
 <text xml:space="preserve" text-anchor="middle" x="693.62" y="-1396" font-family="Helvetica,sans-Serif" font-size="10.00">readout_frame</text>
 <text xml:space="preserve" text-anchor="middle" x="693.62" y="-1383.25" font-family="Helvetica,sans-Serif" font-size="10.00">Observe with the WCU black&#45;body</text>

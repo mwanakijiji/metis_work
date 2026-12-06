@@ -38,7 +38,7 @@ digraph callgraph {
     sim_common__resolve_for_detector [label="resolve_for_detector\nRequirement config for one\ndetector: a copy of req_cfg with\nthe keys in\nreq_cfg['by_detector'][det_key]\n(if a…", tooltip="Requirement config for one detector: a copy of req_cfg with the keys in\nreq_cfg['by_detector'][det_key] (if any) overriding the top-level ones.", shape=ellipse];
     sim_common__instrument_tag [label="instrument_tag\nInstrument label in file filters:\nits scenario filter, else the\nfilter", tooltip="Instrument label in file filters: its scenario filter, else the filter.", shape=ellipse];
     sim_common__write_case_file [label="write_case_file\nWrite one case: primary header\n(ScopeSim's + set-up + requirement\ncards), then BCKGD_SUBTED (raw -\nbackground…", tooltip="Write one case: primary header (ScopeSim's + set-up + requirement cards), then\nBCKGD_SUBTED (raw - background), RAW_READOUT and BACKGROUND, as float32, then\nextra_hdus (astropy HDUs, written as given). If saturation_adu is given, the header\nalso gets SAT_ADU and PEAKFRAC (max of the raw readout / saturation), and a warning\nis logged if PEAKFRAC > MAX_RAW_FRAC.\n\nOUTPUTS:\n- str: path of the written file", shape=ellipse];
-    sim_common__readout_frame [label="readout_frame\nObserve with the WCU black-body\naperture at bb_aperture; read out\none frame", tooltip="Observe with the WCU black-body aperture at bb_aperture; read out one frame.", shape=ellipse];
+    sim_common__readout_frame [label="readout_frame\nObserve with the WCU black-body\naperture at bb_aperture; read out\none frame", tooltip="Observe with the WCU black-body aperture at bb_aperture; read out one frame. If a\nScopeSim Source is given, it is observed too (in WCU modes on top of the WCU\nbackground sources, and through the WCU source's transmission curve).", shape=ellipse];
     sim_common__SimContext [label="SimContext(...)", tooltip="What a requirement simulator needs for one instrument set-up: the OpticalTrain,\nthe instrument config (DIT already tuned), the merged observing config, the\ndetector saturation level, where and how to write (incl. an optional directory for\nFYI plots), and (cached, so requirements simulated for the same instrument share\nthem) two independent darks and a full-aperture illuminated frame.", shape=box, style="rounded,dashed,filled", fillcolor="white"];
   }
   subgraph cluster_config_common {
@@ -54,6 +54,7 @@ digraph callgraph {
   subgraph cluster_backbone_img_rad_09_nom {
     label="modules/backbone_img_rad_09_nom.py";
     style=filled; fillcolor="#fae7f4"; color="#999999";
+    backbone_img_rad_09_nom__analysis_config [label="analysis_config\nThe IMG-RAD-09 parameters\n(observing['img_rad_09']) with the\ncounts-to-flux calibration of the\ncommon observi…", tooltip="The IMG-RAD-09 parameters (observing['img_rad_09']) with the counts-to-flux\ncalibration of the common observing config merged in: flux_per_adu_per_s,\nflux_unit and flux_calibration_is_placeholder (from flux_calibration).", shape=ellipse];
     backbone_img_rad_09_nom__aperture_radius_px [label="aperture_radius_px\nAperture radius (px) of\nn_lambda_over_d x lambda / D.", tooltip="Aperture radius (px) of n_lambda_over_d x lambda / D.", shape=ellipse];
     backbone_img_rad_09_nom__filter_wavelength_m [label="filter_wavelength_m\nCentral wavelength (m) of a filter\nfrom the common observing config", tooltip="Central wavelength (m) of a filter from the common observing config.", shape=ellipse];
     backbone_img_rad_09_nom__noise_mask [label="noise_mask\nPixels for the noise apertures:\nthe field mask of the raw frame\n(field_mask: > mask_frac_of_median\nx median,…", tooltip="Pixels for the noise apertures: the field mask of the raw frame (field_mask:\n> mask_frac_of_median x median, eroded), without the pixels near the point sources\n(source_mask, radius source_exclusion_lambda_over_d / aperture_radius_lambda_over_d\nx aperture_radius) if source_exclusion_lambda_over_d is set.\n\nOUTPUTS:\n- ndarray: bool mask\n- list[tuple]: source positions (x, y) [px] (empty without exclusion)\n- float: exclusion radius [px] (0 without exclusion)", shape=ellipse];
@@ -78,6 +79,7 @@ digraph callgraph {
   sim_common__run_scenario -> sim_common__limit_dit_to_saturation [];
   sim_common__run_scenario -> sim_common__SimContext [];
   sim_common__run_scenario -> sim_common__resolve_for_detector [];
+  IMG_RAD_09_nominal_background_behavior_SIM__simulate_sensitivity -> backbone_img_rad_09_nom__analysis_config [];
   IMG_RAD_09_nominal_background_behavior_SIM__simulate_sensitivity -> IMG_RAD_09_nominal_background_behavior_SIM__take_long_exposure [];
   IMG_RAD_09_nominal_background_behavior_SIM__simulate_sensitivity -> backbone_img_rad_09_nom__aperture_radius_px [];
   IMG_RAD_09_nominal_background_behavior_SIM__simulate_sensitivity -> backbone_img_rad_09_nom__filter_wavelength_m [];

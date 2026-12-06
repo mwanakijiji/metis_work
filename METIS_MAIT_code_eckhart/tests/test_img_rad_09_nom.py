@@ -20,9 +20,12 @@ from modules import backbone_img_rad_09_nom as nom  # noqa: E402
 OBSERVING = {
     "monochromatic_observing_filters_lm": {"Lp": 3.82e-6},
     "pixel_scales": {"img_lm": 5.47},
-    "img_rad_09": {
+    "flux_calibration": {  # common observing config
+        "is_placeholder": True,
         "flux_per_adu_per_s": {"img_lm": 2.0},
         "flux_unit": "test units",
+    },
+    "img_rad_09": {
         "aperture_radius_lambda_over_d": 1.0,
         "aperture_spacing_radii": 3.0,
         "telescope_diameter_m": 39.146,

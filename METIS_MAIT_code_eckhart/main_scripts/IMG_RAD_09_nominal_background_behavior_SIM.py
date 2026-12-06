@@ -23,8 +23,8 @@ The quantity of the requirement is the 1-sigma point-source noise of RAW_READOUT
 absolute flux units (backbone_img_rad_09_nom: robust spread of the sums in apertures
 of radius aperture_radius_lambda_over_d x lambda/D away from the PSF (noise_mask),
 about their median, so the background level drops out; divided by the DIT and times
-the counts-to-flux calibration, a PLACEHOLDER in
-config/config_file_IMG_RAD_09_nominal_background_observing.yaml); the limit is a
+the counts-to-flux calibration, a PLACEHOLDER (identity, ADU/s): flux_calibration in
+config/config_file_common_observing_params.yaml); the limit is a
 PLACEHOLDER too. Nothing is injected: one natural readout per set-up, written as
 IMG_RAD_09_<requirement>_<instrument>_natural.fits (instrument = <band>_<pupil mask>),
 with the requirement in the primary header (REQ_ID, REQ_QTY, REQ_LIM, PASS_IF,
@@ -119,7 +119,7 @@ def simulate_sensitivity(ctx, req_key, req_cfg):  # pylint: disable=too-many-loc
     OUTPUTS:
     - list[str]: written files
     """
-    cfg = ctx.observing["img_rad_09"]
+    cfg = nom.analysis_config(ctx.observing)
     calib = float(cfg["flux_per_adu_per_s"][ctx.det_key])
 
     dit = float(ctx.instrument["dit"])

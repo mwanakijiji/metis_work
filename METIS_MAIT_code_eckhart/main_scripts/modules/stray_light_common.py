@@ -28,7 +28,7 @@ from scipy import ndimage
 from skimage.feature import peak_local_max
 from skimage.segmentation import active_contour
 
-from . import helpers, psf_grid_prep
+from . import config_common, helpers, psf_grid_prep
 
 # flow-chart cluster for the stages shared by IMG-OPT-04 and -06 (no '/' in the label:
 # it becomes part of a Graphviz subgraph name)
@@ -292,18 +292,19 @@ def metis_9522_sensitivity_limits(result_obj, observing_config):
     - extended_limit_counts_per_pix (float): mean surface brightness limit of an
       extended region, per pixel
     - band (str): sensitivity band used (e.g. 'lprime')
-    - is_placeholder (bool): whether the Jy-to-counts conversion is a placeholder
+    - is_placeholder (bool): whether the Jy-to-counts conversion (flux_calibration in
+      the common observing config) is a placeholder
     """
     scale_key = observing_config["scope_sim_to_analysis"][result_obj.detector]
     band = observing_config["sensitivity_band"][scale_key]
-    counts_per_jy = float(observing_config["jy_to_counts"][scale_key])
-    is_placeholder = bool(observing_config.get("jy_to_counts_is_placeholder", False))
-    if is_placeholder:
-        logging.warning(
-            "Jy-to-counts conversion (%s counts/Jy for %s) is a PLACEHOLDER",
-            counts_per_jy,
-            scale_key,
-        )
+    # common (placeholder) conversion, for the DIT and ND filter of this frame
+    header = fits.getheader(result_obj.file_absname, 0)
+    counts_per_jy = config_common.counts_per_jy(
+        observing_config, scale_key, header["DIT"], header.get("ND_FILT")
+    )
+    is_placeholder = bool(
+        config_common.flux_calibration(observing_config).get("is_placeholder", False)
+    )
 
     # solid angle seen by one pixel
     pixel_solid_angle_arcsec2 = (result_obj.pixel_scale / 1000.0) ** 2

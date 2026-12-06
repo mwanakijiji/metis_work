@@ -127,3 +127,27 @@ D_aperture_by_pupil_mask:
 #  full: 34.6878
 #  D_obscuration: 12.8502
 # corresponding to PPS-CFO2 mask:
+
+
+# FLUX <-> ADU CONVERSIONS (PLACEHOLDERS until the photometric calibration is known).
+# Every script reads them from here (modules.config_common.counts_per_jy /
+# flux_calibration); test-specific observing configs must not redefine them.
+flux_calibration:
+  is_placeholder: true
+  # ADU/s per Jy of point-source flux density (summed over the whole PSF; flux at the
+  # filter's central wavelength; no ND filter in the beam), per detector (pixel_scales
+  # keys). counts in a frame (per DIT) per Jy = adu_per_s_per_jy x DIT x ND
+  # transmission. Translated from IMG-OPT-04's former jy_to_counts (1e8 counts/Jy for
+  # LM, 1e6 for N) with the DITs of its simulated frames (LM, Br_alpha: 0.0433 s, as
+  # tuned by sim_common.run_scenario; N, N2: 0.0025 s, configured)
+  adu_per_s_per_jy:
+    img_lm: 2.31e9 # PLACEHOLDER
+    img_n: 4.0e8 # PLACEHOLDER
+  # IMG-RAD-09: absolute flux per ADU/s summed in the aperture (incl. the aperture
+  # correction), per detector. 1.0 = identity: RAD-09 reports in ADU/s, and its noise
+  # limit and injected noise levels (config_file_IMG_RAD_09_nominal_background_SIM.yaml
+  # and _observing.yaml) are in the same units
+  flux_per_adu_per_s:
+    img_lm: 1.0 # PLACEHOLDER (identity)
+    img_n: 1.0 # PLACEHOLDER (identity)
+  flux_unit: "ADU/s (PLACEHOLDER: counts-to-flux calibration TBD)"

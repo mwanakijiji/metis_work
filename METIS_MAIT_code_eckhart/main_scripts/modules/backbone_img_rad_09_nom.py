@@ -12,9 +12,8 @@ Shared by the SIM (which measures the natural noise with it) and the ANALYSIS
   point source (source_mask: within source_exclusion_lambda_over_d x lambda/D of it,
   and, with nod_pair, of a negative nod image, if set),
 - converted to an absolute flux with a counts-to-flux calibration (flux per ADU/s in
-  the aperture; a PLACEHOLDER in
-  config/config_file_IMG_RAD_09_nominal_background_observing.yaml until the
-  calibration is known).
+  the aperture; a PLACEHOLDER, identity (ADU/s), in flux_calibration of
+  config/config_file_common_observing_params.yaml until the calibration is known).
 
 ANALYSIS stages, called in order by the ANALYSIS script: populate_run ->
 measure_noise -> sens_10000s_check -> plot_run -> log_test_outcome; log_summary over
@@ -33,7 +32,7 @@ from astropy.io import fits
 from scipy.ndimage import gaussian_filter
 from pipeline_registry import CLUSTER_NOMBKG, COLOR_NOMBKG, pipeline_stage
 
-from . import analysis_common
+from . import analysis_common, config_common
 from .psf_grid_prep import load_fits_data
 
 MAD_TO_SIGMA = 1.4826
@@ -166,6 +165,21 @@ def noise_to_flux(noise_adu_per_dit, dit_s, flux_per_adu_per_s):
     return noise_adu_per_dit / dit_s * flux_per_adu_per_s
 
 
+def analysis_config(observing):
+    """
+    The IMG-RAD-09 parameters (observing['img_rad_09']) with the counts-to-flux
+    calibration of the common observing config merged in: flux_per_adu_per_s,
+    flux_unit and flux_calibration_is_placeholder (from flux_calibration).
+    """
+    cal = config_common.flux_calibration(observing)
+    return {
+        **observing["img_rad_09"],
+        "flux_per_adu_per_s": cal["flux_per_adu_per_s"],
+        "flux_unit": cal["flux_unit"],
+        "flux_calibration_is_placeholder": bool(cal.get("is_placeholder", False)),
+    }
+
+
 def filter_wavelength_m(observing, obs_filter, det_key):
     """Central wavelength (m) of a filter from the common observing config."""
     band = det_key.split("_")[-1]  # img_lm -> lm
@@ -212,7 +226,7 @@ def populate_run(state, observing):
     file_name = state["file_name_abs"]
     header = fits.getheader(file_name, 0)
     req_id = state["req_id"]
-    cfg = observing["img_rad_09"]
+    cfg = analysis_config(observing)
     limits = dict(cfg["limits"].get(req_id) or {})
     run_name = (
         state.get("run_name") or f"{req_id}_{state['instrument']}_{state['case']}"

@@ -28,6 +28,7 @@ import IMG_RAD_08_point_vs_extended_slope_SIM as sim_rad08  # noqa: E402
 import IMG_RAD_09_nominal_background_behavior_SIM as sim09  # noqa: E402
 import IMG_RAD_11_background_systematics_w_chopper_SIM as sim_rad11  # noqa: E402
 from modules import sim_common  # noqa: E402
+from modules import config_common  # noqa: E402
 from modules.config_common import load_observing_config  # noqa: E402
 from modules import backbone_img_rad_09_nom as nom  # noqa: E402
 from modules import rsrf_common  # noqa: E402
@@ -462,3 +463,87 @@ def test_frame_times_and_label():
     np.testing.assert_allclose(np.diff(times), 400.0)
     assert sim_opt05.timescale_label(10) == "10s"
     assert sim_opt05.timescale_label(3600.0) == "3600s"
+
+
+def test_rad08_ellipse_disk_hdu():
+    """IMG-RAD-08 fallback disk: flux normalised, zero outside the ellipse, centred."""
+    cfg = {
+        "semimajor_arcsec": 0.6,
+        "axis_ratio": 0.5,
+        "pa_deg": 0.0,  # major axis along y
+        "scale_length_arcsec": 0.3,
+        "pixel_scale_arcsec": 0.01,
+        "npix": 201,
+    }
+    hdu = sim_rad08.ellipse_disk_hdu(cfg, total_flux_jy=2.0)
+    image = hdu.data
+    assert np.isclose(image.sum(), 2.0)
+    assert np.unravel_index(np.argmax(image), image.shape) == (100, 100)
+    # along y (major axis) the disk reaches 0.6", along x (minor) only 0.3"
+    assert image[100 + 55, 100] > 0 and image[100 + 65, 100] == 0
+    assert image[100, 100 + 25] > 0 and image[100, 100 + 35] == 0
+    assert hdu.header["CUNIT1"] == "deg"
+    assert np.isclose(hdu.header["CDELT1"] * 3600, 0.01)
+
+
+def test_nd_filter_transmission():
+    assert config_common.nd_filter_transmission(None) == 1.0
+    assert config_common.nd_filter_transmission("None") == 1.0
+    assert config_common.nd_filter_transmission("open") == 1.0
+    assert np.isclose(config_common.nd_filter_transmission("ND_OD2"), 1e-2)
+    assert np.isclose(config_common.nd_filter_transmission("ND-1.4"), 10**-1.4)
+    with pytest.raises(ValueError):
+        config_common.nd_filter_transmission("Lp")
+
+
+def test_flux_calibration_pinned_to_common_config():
+    """The flux <-> ADU conversions live only in the common observing config."""
+    observing = load_observing_config(
+        str(_ROOT) + "/",
+        "config/config_file_IMG_04_stray_light_observing.yaml",
+        "config/config_file_IMG_RAD_09_nominal_background_observing.yaml",
+    )
+    cal = config_common.flux_calibration(observing)
+    assert cal["is_placeholder"] is True
+    assert set(cal["adu_per_s_per_jy"]) == {"img_lm", "img_n"}
+    # IMG-OPT-04's former 1e8 counts/Jy at its LM frames' DIT
+    counts = config_common.counts_per_jy(observing, "img_lm", 0.04329, "None")
+    assert np.isclose(counts, 1e8, rtol=1e-3)
+    # with an ND filter
+    assert np.isclose(
+        config_common.counts_per_jy(observing, "img_lm", 0.04329, "ND_OD2"),
+        counts / 100,
+    )
+    # no test-specific config redefines them
+    for path in (_ROOT / "config").glob("config_file_*.yaml"):
+        if path.name == "config_file_common_observing_params.yaml":
+            continue
+        text = path.read_text(encoding="utf-8")
+        for key in ("flux_calibration:", "jy_to_counts:", "flux_per_adu_per_s:"):
+            assert key not in text, (path.name, key)
+    # IMG-RAD-09 gets the common calibration merged into its parameters
+    rad09 = nom.analysis_config(observing)
+    assert rad09["flux_per_adu_per_s"] == cal["flux_per_adu_per_s"]
+    assert rad09["flux_calibration_is_placeholder"] is True
+
+
+def test_rad08_slope_injection():
+    """IMG-RAD-08: the tilt injects slope_rel_diff = |slope_ext / slope_pt - 1|."""
+    import astropy.units as u  # pylint: disable=import-outside-toplevel
+    from synphot import Empirical1D, SourceSpectrum  # noqa: E501  # pylint: disable=import-outside-toplevel
+    from synphot import units as su  # pylint: disable=import-outside-toplevel
+
+    # f_nu proportional to lambda**1.05 (in Jy), as a PHOTLAM SourceSpectrum
+    wave = np.linspace(2.5, 5.0, 2001) * u.um
+    fnu = (wave.value / 3.82) ** 1.05 * u.Jy
+    spec = SourceSpectrum(
+        Empirical1D, points=wave, lookup_table=su.convert_flux(wave, fnu, su.PHOTLAM)
+    )
+    wmin, wmax, ref = 3.29e-6, 4.06e-6, 3.82e-6
+    alpha = sim_rad08.segment_slope(spec, wmin, wmax)
+    assert np.isclose(alpha, 1.05, rtol=1e-3)
+    for rel_diff in (0.01, 0.10):
+        tilted = sim_rad08.tilt_spectrum(spec, ref, rel_diff * alpha)
+        slope_ext = sim_rad08.segment_slope(tilted, wmin, wmax)
+        assert np.isclose(abs(slope_ext / alpha - 1), rel_diff, rtol=1e-3)
+        assert np.isclose(sim_rad08.fnu_jy(tilted, ref), sim_rad08.fnu_jy(spec, ref))

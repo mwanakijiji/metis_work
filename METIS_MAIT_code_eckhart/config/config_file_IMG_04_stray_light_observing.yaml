@@ -22,15 +22,11 @@ sensitivity_band:
   img_lm: lprime
   img_n: n2
 
-# Jy -> counts conversion: counts in the analysed readout per Jy of source flux
-# (i.e., for the DIT/NDIT of the simulated frames). Extended-source limits are first
-# converted from Jy/arcsec**2 to Jy/pixel with the pixel solid angle,
-# (pixel_scales / 1000)**2 arcsec**2
-# PLACEHOLDER VALUES: replace with the real photometric zero points
-jy_to_counts_is_placeholder: true
-jy_to_counts:
-  img_lm: 1.0e8
-  img_n: 1.0e6
+# Jy -> counts conversion: flux_calibration.adu_per_s_per_jy in
+# config_file_common_observing_params.yaml (PLACEHOLDER), times the DIT (and ND
+# transmission) of the analysed frame (modules.config_common.counts_per_jy).
+# Extended-source limits are first converted from Jy/arcsec**2 to Jy/pixel with the
+# pixel solid angle, (pixel_scales / 1000)**2 arcsec**2
 
 # radius of the mask over the real PSF, in units of lambda/D (lambda: central
 # wavelength of the filter; D: D_aperture full); everything inside is excluded from

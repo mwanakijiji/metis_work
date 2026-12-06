@@ -42,6 +42,7 @@ import scopesim as sim
 import yaml
 from astropy import units as u
 from astropy.io import fits
+from synphot import Empirical1D, SourceSpectrum
 
 from .helpers import pipe_2_log, setup_logging
 from .paths import irdb_dir
@@ -311,14 +312,19 @@ def set_fpmask_shift(metis, shift_xy_arcsec):
     logging.info("WCU FP mask shifted to (x, y) = %s arcsec", shift_xy_arcsec)
 
 
-def readout_frame(metis, bb_aperture, instrument):
-    """Observe with the WCU black-body aperture at bb_aperture; read out one frame."""
+def readout_frame(metis, bb_aperture, instrument, source=None):
+    """
+    Observe with the WCU black-body aperture at bb_aperture; read out one frame. If a
+    ScopeSim Source is given, it is observed too (in WCU modes on top of the WCU
+    background sources, and through the WCU source's transmission curve).
+    """
     metis["wcu_source"].set_bb_aperture(value=float(bb_aperture))
-    metis.observe()
+    metis.observe(source)
     hdul = metis.readout(ndit=instrument["ndit"], dit=instrument["dit"], reset=False)[0]
     logging.info(
-        "Read out frame: BB aperture %.4f, DIT %s s, NDIT %s, median %.4g, max %.4g "
+        "Read out frame%s: BB aperture %.4f, DIT %s s, NDIT %s, median %.4g, max %.4g "
         "counts",
+        " (with a Source)" if source is not None else "",
         bb_aperture,
         instrument["dit"],
         instrument["ndit"],
@@ -326,6 +332,24 @@ def readout_frame(metis, bb_aperture, instrument):
         float(np.max(hdul[1].data)),
     )
     return hdul[1].data.astype(float), hdul[0].header
+
+
+def wcu_bb_spectrum(metis, bb_aperture=1.0):
+    """
+    Snapshot of the WCU source emission (the spectrum the WCU gives the FP-mask holes,
+    i.e. the pinhole: black body through the integrating sphere, incl. its own
+    emission; surface brightness in PHOTLAM per arcsec2) at black-body aperture
+    bb_aperture, as a fixed SourceSpectrum on the emission's wavelength grid (the
+    live one changes with the aperture). The aperture is left at bb_aperture.
+
+    OUTPUTS:
+    - synphot.SourceSpectrum
+    """
+    wcu = metis["wcu_source"]
+    wcu.set_bb_aperture(value=float(bb_aperture))
+    emission = wcu.emission
+    wave = emission.waveset
+    return SourceSpectrum(Empirical1D, points=wave, lookup_table=emission(wave))
 
 
 def set_nd_filter(metis, filter):

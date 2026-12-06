@@ -4,15 +4,9 @@
 # (load_observing_config).
 
 img_rad_09:
-  # PLACEHOLDER counts-to-flux calibration: absolute flux per ADU/s summed in the
-  # aperture, per detector (includes the aperture correction). 1.0 = flux in ADU/s
-  # until the calibration is known; the noise limit and injected noise levels in
-  # config_file_IMG_RAD_09_nominal_background_SIM.yaml are in the same units.
-  flux_per_adu_per_s:
-    img_lm: 1.0 # PLACEHOLDER
-    img_n: 1.0 # PLACEHOLDER
-  flux_unit: "ADU/s (PLACEHOLDER: counts-to-flux calibration TBD)"
-  flux_calibration_is_placeholder: true
+  # counts-to-flux calibration (flux_per_adu_per_s, flux_unit; PLACEHOLDER, identity:
+  # flux in ADU/s): flux_calibration in config_file_common_observing_params.yaml,
+  # merged into this section by backbone_img_rad_09_nom.analysis_config
 
   # aperture photometry of a point source: radius in lambda/D, apertures on a square
   # grid with this spacing (in radii) over the field mask
