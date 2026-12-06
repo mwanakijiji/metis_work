@@ -25,6 +25,7 @@ CLUSTER_PHOT = "IMG-RAD-07 Photometric performance"
 CLUSTER_NOMBKG = "IMG-RAD-09 Nominal background behaviour"
 CLUSTER_PTEXT = "IMG-RAD-08 Point vs extended slope (stub)"
 CLUSTER_CHOP = "IMG-RAD-11 Background systematics with chopper (stub)"
+CLUSTER_LSS_FILT = "LSS-RAD-12 Imaging filter transmission"
 COLOR_FOV = "#1f77b4"
 COLOR_DISTORTION = "#ff7f0e"
 COLOR_PSF = "#2ca02c"
@@ -36,6 +37,7 @@ COLOR_PHOT = "#9467bd"
 COLOR_NOMBKG = "#e377c2"
 COLOR_PTEXT = "#7f7f7f"
 COLOR_CHOP = "#aec7e8"
+COLOR_LSS_FILT = "#98df8a"
 
 
 @dataclass(frozen=True)

@@ -273,12 +273,21 @@ def build_optical_train(instrument):
     }
     if instrument.get("nd_filter") is not None:
         properties["!OBS.nd_filter_name"] = instrument["nd_filter"]
+    # extra ScopeSim settings of the set-up (e.g. "!OBS.slit", "!OBS.adc",
+    # "!OBS.detector_readout_mode"), overriding the mode's defaults
+    properties.update(instrument.get("properties") or {})
     cmd = sim.UserCommands(
         use_instrument="METIS",
         set_modes=[instrument["obs_mode"]],
         properties=properties,
     )
     metis = sim.OpticalTrain(cmd)
+
+    # WCU temperatures (bb_temp, is_temp, wcu_temp [K]), if set (default: the IRDB's
+    # metis_wcu_config.yaml)
+    if instrument.get("wcu_temperatures"):
+        metis["wcu_source"].set_temperature(**instrument["wcu_temperatures"])
+        logging.info("WCU temperatures: %s K", instrument["wcu_temperatures"])
 
     if not instrument.get("intrapixel_capacitance", True):
         metis["ipc"].include = False
@@ -608,7 +617,7 @@ class SimContext:  # pylint: disable=too-many-instance-attributes
         self.plot_dir = plot_dir
         self.det_key = detector_key(instrument["obs_mode"])
         self.saturation_adu = saturation_of(
-            observing, self.det_key, instrument["obs_mode"]
+            observing, self.det_key, instrument["obs_mode"], instrument
         )
         self._darks = None
         self._lit = None
@@ -676,13 +685,16 @@ def write_reference_frame(ctx, req_key, req_cfg):
     ]
 
 
-def saturation_of(observing, det_key, obs_mode=None):
+def saturation_of(observing, det_key, obs_mode=None, instrument=None):
     """
-    Saturation level (ADU per DIT) from the observing config, or None: that of
-    obs_mode in saturation_adu_by_obs_mode (modes whose detector readout mode differs
-    from the imaging default, e.g. the LSS modes), else that of the detector in
-    saturation_adu.
+    Saturation level (ADU per DIT), or None: the instrument set-up's own
+    saturation_adu, if set (e.g. a set-up with a non-default detector readout mode);
+    else that of obs_mode in saturation_adu_by_obs_mode of the observing config (modes
+    whose detector readout mode differs from the imaging default, e.g. the LSS modes);
+    else that of the detector in saturation_adu.
     """
+    if instrument and instrument.get("saturation_adu") is not None:
+        return float(instrument["saturation_adu"])
     by_mode = (observing or {}).get("saturation_adu_by_obs_mode") or {}
     if obs_mode in by_mode:
         return float(by_mode[obs_mode])
@@ -795,6 +807,7 @@ def run_scenario(  # noqa: E501  # pylint: disable=too-many-arguments,too-many-p
             observing,
             detector_key(instrument_setup["obs_mode"]),
             instrument_setup["obs_mode"],
+            instrument_setup,
         )
         if saturation is None:
             logging.warning(

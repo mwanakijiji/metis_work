@@ -1,0 +1,195 @@
+# Scenario for LSS_RAD_12_imaging_filter_transmission_SIM.py: one entry per
+# requirement. Format and options: see modules/sim_common.py and
+# config_file_IMG_RAD_07_phot_performance_SIM.yaml.
+# Files: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/
+#   LSS_RAD_12_FILTER-FRAMES_<band>_reference_step<NN>_<filter>.fits (long slit)
+#   LSS_RAD_12_FOV-FRAMES_img_<filter>_reference_step<NN>.fits (imaging)
+#
+# Sequence: Table 1-4 of the test description (LSS-RAD-12 configuration table,
+# E-PRO-MPIA-MET-NNNN 0-2, 20-11-2026). Steps 1-15 are long-slit exposures (CFO-FP2
+# SLIT-A, LM grism + N grism), used for the relative transmission between filters
+# (relative spectrophotometric correction curves for the IMG filters); steps 16-30 are
+# imaging exposures of a grid of point sources (CFO-FP2 FIELD-14, METIS-2595: the
+# photometry within 80% of the FoV stable within 1%). In each step the LM and the N
+# detector expose in parallel; ScopeSim simulates them as separate set-ups (L, M, N
+# and img_*), each frame tagged with its table step (STEP card, file name).
+# - WCU temperature 1000 K (Table 1-4) = the BB temperature; integrating sphere and
+#   WCU ambient at 300 K (the IRDB defaults).
+# - WCU-BB-APER-MASK (bb_mask per step; OPEN if not given) -> ScopeSim bb_aperture
+#   through bb_aperture_masks below. ScopeSim's BB aperture is a continuous fraction
+#   (it scales the BB flux linearly), with no named masks: MASK06 = 0.6 is a
+#   PLACEHOLDER until the real mask transmission is known. The ANALYSIS divides the
+#   background-subtracted rates by BB_APER.
+# - Backgrounds: Table 1-4 has a single aperture-CLOSED frame (step 1, full_L / full_N)
+#   and no open full_L frame. Here every frame gets its own closed readout as
+#   BACKGROUND (same filter, DIT and NDIT: the background depends on the filter), and
+#   step 1 is also read out open, as the full_L / full_N reference for the ratios.
+# - The N detector repeats N3 in steps 13-15 (step 15 at MASK06) and full_N in step 12:
+#   independent readouts, one file each.
+# - Imaging N half of steps 16-30: not simulated (the WCU has no N-band grid mask, and
+#   grid_lm is not detected above the N background).
+#
+# Long-slit set-ups (from D. Gasman's LSS_RAD_12_simulations.ipynb): one per grism (LSS
+# modes wcu_lss_l/m/n), each going through its table steps (steps:; obs_filter is the
+# broadest filter, used to check the DIT against saturation):
+# - WCU: FP mask open, BB aperture per step (closed for the BACKGROUND frame)
+# - properties: slit A-19_0 (SLIT-A), ADC out, detector readout mode fast (H2RG) or
+#   high_capacity (GeoSnap) instead of the LSS defaults (slow / low_capacity)
+# - dit / ndit: the test plan's (8 s per frame in each band); run_scenario shortens
+#   the DIT if the raw readout peaks > 0.8 sat
+# - saturation_adu: of the readout mode used (saturation_adu_by_obs_mode in the common
+#   observing config has the LSS default modes'): H2RG fast 1e5 e- / 4 e-/ADU = 25000,
+#   GeoSnap high_capacity 2.8e6 e- / 201 e-/ADU = 13930
+# - pp_mask: PPS-CFO2 (CFO-PP1), with its _WCU PSF kernel
+
+# WCU-BB-APER-MASK position -> ScopeSim bb_aperture (fraction of the BB flux)
+bb_aperture_masks: &bb_aperture_masks
+  OPEN: 1.0
+  MASK06: 0.6 # PLACEHOLDER
+  CLOSED: 0.0
+
+wcu_1000k: &wcu_1000k {bb_temp: 1000, is_temp: 300, wcu_temp: 300}
+
+# Imaging set-ups (steps 16-30, FOV-FRAMES, METIS-2595): the WCU pinhole grid through
+# PPS-CFO2 in the LM imaging mode (CFO-FP2 FIELD-14: the imager field), one per LM
+# filter, BB at 1000 K behind MASK06; ND filter, DIT and NDIT as for the IMG-OPT-02 grid
+# frames (config_file_IMG_OPT_02_distortion_SIM.yaml; run_scenario shortens the DIT if
+# the raw readout with the aperture fully open peaks > 0.8 sat).
+grid_img: &grid_img
+  fp_mask: grid_lm
+  pp_mask: PPS-CFO2
+  psf_kernel: null # -> PPS-CFO2_WCU
+  obs_mode: wcu_img_lm
+  intrapixel_capacitance: true
+  wcu_temperatures: *wcu_1000k
+  cfo_fp: FIELD-14
+  bb_mask: MASK06
+
+instruments:
+  L: # LM detector (HAWAII-2RG)
+    fp_mask: open
+    pp_mask: PPS-CFO2
+    psf_kernel: null # -> PPS-CFO2_WCU
+    obs_filter: L_spec
+    steps: # Table 1-4, IMG-LM-FW (GRISM-L); step 1 is CLOSED in the table (see top)
+      - {step: 1, filter: L_spec}
+      - {step: 2, filter: Lp}
+      - {step: 3, filter: H2O-ice}
+      - {step: 4, filter: short-L}
+      - {step: 5, filter: IB_4.05}
+      - {step: 6, filter: PAH_3.3}
+      - {step: 7, filter: PAH_3.3_ref}
+      - {step: 8, filter: Br_alpha}
+      - {step: 9, filter: Br_alpha_ref}
+      - {step: 10, filter: HCI_L_short}
+      - {step: 11, filter: HCI_L_long}
+    nd_filter: null
+    obs_mode: wcu_lss_l
+    dit: 0.05 # s
+    ndit: 160
+    intrapixel_capacitance: true
+    properties:
+      "!OBS.detector_readout_mode": fast
+      "!OBS.slit": A-19_0
+      "!OBS.adc": false
+    wcu_temperatures: *wcu_1000k
+    cfo_fp: SLIT-A
+    saturation_adu: 25000
+  M: # LM detector (HAWAII-2RG)
+    fp_mask: open
+    pp_mask: PPS-CFO2
+    psf_kernel: null # -> PPS-CFO2_WCU
+    obs_filter: M_spec
+    steps: # Table 1-4, IMG-LM-FW (GRISM-M)
+      - {step: 12, filter: M_spec}
+      - {step: 13, filter: Mp}
+      - {step: 14, filter: CO_1-0_ice}
+      - {step: 15, filter: CO_ref, bb_mask: MASK06}
+    nd_filter: null
+    obs_mode: wcu_lss_m
+    dit: 0.08 # s
+    ndit: 100
+    intrapixel_capacitance: true
+    properties:
+      "!OBS.detector_readout_mode": fast
+      "!OBS.slit": A-19_0
+      "!OBS.adc": false
+    wcu_temperatures: *wcu_1000k
+    cfo_fp: SLIT-A
+    saturation_adu: 25000
+  N: # N detector (GeoSnap)
+    fp_mask: open
+    pp_mask: PPS-CFO2
+    psf_kernel: null # -> PPS-CFO2_WCU
+    obs_filter: N_spec
+    steps: # Table 1-4, IMG-N-FW (GRISM-N); step 1 is CLOSED in the table (see top)
+      - {step: 1, filter: N_spec}
+      - {step: 2, filter: N1}
+      - {step: 3, filter: N2}
+      - {step: 4, filter: PAH_8.6}
+      - {step: 5, filter: PAH_8.6_ref}
+      - {step: 6, filter: PAH_11.25}
+      - {step: 7, filter: PAH_11.25_ref}
+      - {step: 8, filter: Ne_II}
+      - {step: 9, filter: Ne_II_ref}
+      - {step: 10, filter: S_IV}
+      - {step: 11, filter: S_IV_ref}
+      - {step: 12, filter: N_spec}
+      - {step: 13, filter: N3}
+      - {step: 14, filter: N3}
+      - {step: 15, filter: N3, bb_mask: MASK06}
+    nd_filter: null
+    obs_mode: wcu_lss_n
+    dit: 0.2 # s
+    ndit: 40
+    intrapixel_capacitance: true
+    properties:
+      "!OBS.detector_readout_mode": high_capacity
+      "!OBS.slit": A-19_0
+      "!OBS.adc": false
+    wcu_temperatures: *wcu_1000k
+    cfo_fp: SLIT-A
+    saturation_adu: 13930
+
+  img_L_spec: {<<: *grid_img, step: 16, obs_filter: L_spec, nd_filter: ND_OD2, dit: 0.12, ndit: 11}
+  img_Lp: {<<: *grid_img, step: 17, obs_filter: Lp, nd_filter: ND_OD2, dit: 0.375, ndit: 3}
+  img_H2O-ice: {<<: *grid_img, step: 18, obs_filter: H2O-ice, nd_filter: ND_OD1, dit: 0.06, ndit: 1}
+  img_short-L: {<<: *grid_img, step: 19, obs_filter: short-L, nd_filter: ND_OD2, dit: 0.375, ndit: 4}
+  img_IB_4.05: {<<: *grid_img, step: 20, obs_filter: IB_4.05, nd_filter: ND_OD1, dit: 0.16666667, ndit: 12}
+  img_PAH_3.3: {<<: *grid_img, step: 21, obs_filter: PAH_3.3, nd_filter: ND_OD1, dit: 0.1875, ndit: 7}
+  img_PAH_3.3_ref: {<<: *grid_img, step: 22, obs_filter: PAH_3.3_ref, nd_filter: ND_OD1, dit: 0.1875, ndit: 8}
+  img_Br_alpha: {<<: *grid_img, step: 23, obs_filter: Br_alpha, nd_filter: null, dit: 0.065, ndit: 2}
+  img_Br_alpha_ref: {<<: *grid_img, step: 24, obs_filter: Br_alpha_ref, nd_filter: ND_OD1, dit: 0.4, ndit: 5}
+  img_HCI_L_short: {<<: *grid_img, step: 25, obs_filter: HCI_L_short, nd_filter: ND_OD2, dit: 0.83333333, ndit: 3}
+  img_HCI_L_long: {<<: *grid_img, step: 26, obs_filter: HCI_L_long, nd_filter: ND_OD1, dit: 0.06, ndit: 25}
+  img_M_spec: {<<: *grid_img, step: 27, obs_filter: M_spec, nd_filter: ND_OD2, dit: 0.28571429, ndit: 7}
+  img_Mp: {<<: *grid_img, step: 28, obs_filter: Mp, nd_filter: ND_OD2, dit: 0.5, ndit: 5}
+  img_CO_1-0_ice: {<<: *grid_img, step: 29, obs_filter: CO_1-0_ice, nd_filter: ND_OD1, dit: 0.0952381, ndit: 21}
+  img_CO_ref: {<<: *grid_img, step: 30, obs_filter: CO_ref, nd_filter: ND_OD1, dit: 0.0952381, ndit: 21}
+
+requirements:
+
+  FILTER-FRAMES:
+    simulate: true
+    instruments: [L, M, N] # long-slit set-ups (Table 1-4 steps 1-15)
+    bb_aperture_masks: *bb_aperture_masks
+    req_id: LSS-RAD-12 (ID TBD)
+    description: >-
+      Check the transmission of the imager filters. Since the absolute flux of the BB
+      source is likely not available, this will be done using relative differences
+      between filters and comparing these to the lab measurements.
+    # no limit or cases: one unmodified frame per table step (reference frames)
+
+  FOV-FRAMES:
+    simulate: true
+    # imaging set-ups (Table 1-4 steps 16-30, LM half)
+    instruments: [img_L_spec, img_Lp, img_H2O-ice, img_short-L, img_IB_4.05, img_PAH_3.3,
+                  img_PAH_3.3_ref, img_Br_alpha, img_Br_alpha_ref, img_HCI_L_short,
+                  img_HCI_L_long, img_M_spec, img_Mp, img_CO_1-0_ice, img_CO_ref]
+    bb_aperture_masks: *bb_aperture_masks
+    req_id: METIS-2595
+    description: >-
+      METIS shall provide relative photometric accuracy, after calibration, of better
+      than 1% across 80% (radial) of the field of view (FOV). This requirement applies
+      to sources which have been detected at S/N >= 100.
+    # no limit or cases: one unmodified pinhole-grid imaging frame per step

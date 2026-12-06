@@ -16,6 +16,7 @@ for _p in (_ROOT / "main_scripts", _ROOT / "misc"):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
+import LSS_RAD_12_imaging_filter_transmission_SIM as sim_lss12  # noqa: E402
 import IMG_OPT_01_METIS_AIT_img_cal_fov_SIM as sim01  # noqa: E402
 import IMG_OPT_02_METIS_AIT_img_cal_distortion_SIM as sim02  # noqa: E402
 import IMG_OPT_03_METIS_AIT_img_cal_psf_quality_SIM as sim03  # noqa: E402
@@ -146,6 +147,9 @@ def test_scenario_configs_are_consistent():
         "config_file_IMG_RAD_09_nominal_background_SIM.yaml": sim09.SIMULATORS,
         "config_file_IMG_RAD_11_background_systematics_SIM.yaml": (
             sim_rad11.SIMULATORS
+        ),
+        "config_file_LSS_RAD_12_filter_transmission_SIM.yaml": (
+            sim_lss12.SIMULATORS
         ),
     }
     for file_name, simulators in scenarios.items():
@@ -405,6 +409,10 @@ def test_saturation_of_obs_mode_override():
     assert sim_common.saturation_of(observing, "img_n", "wcu_img_n") == 13930
     assert sim_common.saturation_of(observing, "img_lm") == 25000
     assert sim_common.saturation_of({}, "img_lm", "wcu_lss_l") is None
+    # an instrument set-up's own saturation_adu (non-default readout mode) wins
+    inst = {"obs_mode": "wcu_lss_n", "saturation_adu": 13930}
+    assert sim_common.saturation_of(observing, "img_n", "wcu_lss_n", inst) == 13930
+    assert sim_common.saturation_of(observing, "img_n", "wcu_lss_n", {}) == 12857
 
 
 @pytest.mark.parametrize(
@@ -547,3 +555,26 @@ def test_rad08_slope_injection():
         slope_ext = sim_rad08.segment_slope(tilted, wmin, wmax)
         assert np.isclose(abs(slope_ext / alpha - 1), rel_diff, rtol=1e-3)
         assert np.isclose(sim_rad08.fnu_jy(tilted, ref), sim_rad08.fnu_jy(spec, ref))
+
+
+def test_lss_rad_12_bb_aperture_masks_and_table_steps():
+    with open(
+        _ROOT / "config" / "config_file_LSS_RAD_12_filter_transmission_SIM.yaml",
+        encoding="utf-8",
+    ) as file:
+        scenario = yaml.safe_load(file)
+    req = scenario["requirements"]["FILTER-FRAMES"]
+    assert sim_lss12.bb_aperture_of(req, None) == ("OPEN", 1.0)
+    mask, aperture = sim_lss12.bb_aperture_of(req, "MASK06")
+    assert mask == "MASK06" and 0.0 < aperture < 1.0
+    with pytest.raises(ValueError):
+        sim_lss12.bb_aperture_of(req, "MASK99")
+    # Table 1-4: steps 1-15 on each detector (LM: L then M grism), 16-30 imaging
+    inst = scenario["instruments"]
+    lm = [e["step"] for e in inst["L"]["steps"] + inst["M"]["steps"]]
+    assert lm == list(range(1, 16))
+    assert [e["step"] for e in inst["N"]["steps"]] == list(range(1, 16))
+    img = sorted(
+        inst[name]["step"] for name in scenario["requirements"]["FOV-FRAMES"]["instruments"]
+    )
+    assert img == list(range(16, 31))

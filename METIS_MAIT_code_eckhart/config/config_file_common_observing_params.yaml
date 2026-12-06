@@ -54,6 +54,11 @@ monochromatic_observing_filters_n:
   S_IV: 10.549e-6
   Ne_II: 12.739e-6
   N_spec: 10.518e-6
+  PAH_8.6_ref: 9.081e-6
+  PAH_11.25: 11.285e-6
+  PAH_11.25_ref: 11.591e-6
+  Ne_II_ref: 13.078e-6
+  S_IV_ref: 10.826e-6
 
 polychromatic_observing_filters_n_leaf_name:
   N1: 'METIS/filters/TC_filter_N1.dat'
@@ -63,6 +68,11 @@ polychromatic_observing_filters_n_leaf_name:
   S_IV: 'METIS/filters/TC_filter_S_IV.dat'
   Ne_II: 'METIS/filters/TC_filter_Ne_II.dat'
   N_spec: 'METIS/filters/TC_filter_N_spec.dat'
+  PAH_8.6_ref: 'METIS/filters/TC_filter_PAH_8.6_ref.dat'
+  PAH_11.25: 'METIS/filters/TC_filter_PAH_11.25.dat'
+  PAH_11.25_ref: 'METIS/filters/TC_filter_PAH_11.25_ref.dat'
+  Ne_II_ref: 'METIS/filters/TC_filter_Ne_II_ref.dat'
+  S_IV_ref: 'METIS/filters/TC_filter_S_IV_ref.dat'
 
 # side length [native pixels] of the PSF cutout; lambda/D is ~2.5x larger in pixels in N
 cutout_edge_native:

@@ -1,0 +1,134 @@
+# LSS-RAD-12 imaging filter transmission: analysis runs (data states)
+# Paths are relative to the project stem (METIS_MAIT_code_eckhart/), or absolute.
+# Each run inherits defaults; override only what differs.
+#
+# Files as written by LSS_RAD_12_imaging_filter_transmission_SIM.py
+# (config/config_file_LSS_RAD_12_filter_transmission_SIM.yaml), reference frames (no
+# injected truth), one per step of the test's Table 1-4 (step):
+# - kind ratio (steps 1-15): a filter's long-slit frame (file_name_abs) and its band's
+#   *_spec frame (spec_file_name_abs: full_L step 1, full_M step 12, full_N step 1; its
+#   WAVELENGTH_MAP is the wavelength solution),
+#   LSS_RAD_12_FILTER-FRAMES_<band>_reference_step<NN>_<filter>.fits. N steps 12
+#   (full_N again: repeatability, ratio 1) and 13-15 (N3 three times, step 15 behind
+#   MASK06) are separate runs; the rates are divided by BB_APER, so MASK06 steps are
+#   comparable with OPEN ones.
+# - kind fov (steps 16-30): an imaging pinhole-grid frame,
+#   LSS_RAD_12_FOV-FRAMES_img_<filter>_reference_step<NN>.fits (LM filters only: no
+#   N-band WCU grid)
+# det_key: the detector (img_lm, img_n), for the lab filter curves.
+
+defaults:
+  results_write_dir: results/LSS_RAD_12_imaging_filter_transmission_analysis_results/
+
+runs:
+  - {kind: ratio, band: L, det_key: img_lm, step: 2, filter: Lp, spec_filter: L_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_L_reference_step02_Lp.fits,
+     spec_file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_L_reference_step01_L_spec.fits}
+  - {kind: ratio, band: L, det_key: img_lm, step: 3, filter: H2O-ice, spec_filter: L_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_L_reference_step03_H2O-ice.fits,
+     spec_file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_L_reference_step01_L_spec.fits}
+  - {kind: ratio, band: L, det_key: img_lm, step: 4, filter: short-L, spec_filter: L_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_L_reference_step04_short-L.fits,
+     spec_file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_L_reference_step01_L_spec.fits}
+  - {kind: ratio, band: L, det_key: img_lm, step: 5, filter: IB_4.05, spec_filter: L_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_L_reference_step05_IB_4.05.fits,
+     spec_file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_L_reference_step01_L_spec.fits}
+  - {kind: ratio, band: L, det_key: img_lm, step: 6, filter: PAH_3.3, spec_filter: L_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_L_reference_step06_PAH_3.3.fits,
+     spec_file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_L_reference_step01_L_spec.fits}
+  - {kind: ratio, band: L, det_key: img_lm, step: 7, filter: PAH_3.3_ref, spec_filter: L_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_L_reference_step07_PAH_3.3_ref.fits,
+     spec_file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_L_reference_step01_L_spec.fits}
+  - {kind: ratio, band: L, det_key: img_lm, step: 8, filter: Br_alpha, spec_filter: L_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_L_reference_step08_Br_alpha.fits,
+     spec_file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_L_reference_step01_L_spec.fits}
+  - {kind: ratio, band: L, det_key: img_lm, step: 9, filter: Br_alpha_ref, spec_filter: L_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_L_reference_step09_Br_alpha_ref.fits,
+     spec_file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_L_reference_step01_L_spec.fits}
+  - {kind: ratio, band: L, det_key: img_lm, step: 10, filter: HCI_L_short, spec_filter: L_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_L_reference_step10_HCI_L_short.fits,
+     spec_file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_L_reference_step01_L_spec.fits}
+  - {kind: ratio, band: L, det_key: img_lm, step: 11, filter: HCI_L_long, spec_filter: L_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_L_reference_step11_HCI_L_long.fits,
+     spec_file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_L_reference_step01_L_spec.fits}
+  - {kind: ratio, band: M, det_key: img_lm, step: 13, filter: Mp, spec_filter: M_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_M_reference_step13_Mp.fits,
+     spec_file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_M_reference_step12_M_spec.fits}
+  - {kind: ratio, band: M, det_key: img_lm, step: 14, filter: CO_1-0_ice, spec_filter: M_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_M_reference_step14_CO_1-0_ice.fits,
+     spec_file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_M_reference_step12_M_spec.fits}
+  - {kind: ratio, band: M, det_key: img_lm, step: 15, filter: CO_ref, spec_filter: M_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_M_reference_step15_CO_ref.fits,
+     spec_file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_M_reference_step12_M_spec.fits}
+  - {kind: ratio, band: N, det_key: img_n, step: 2, filter: N1, spec_filter: N_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_N_reference_step02_N1.fits,
+     spec_file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_N_reference_step01_N_spec.fits}
+  - {kind: ratio, band: N, det_key: img_n, step: 3, filter: N2, spec_filter: N_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_N_reference_step03_N2.fits,
+     spec_file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_N_reference_step01_N_spec.fits}
+  - {kind: ratio, band: N, det_key: img_n, step: 4, filter: PAH_8.6, spec_filter: N_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_N_reference_step04_PAH_8.6.fits,
+     spec_file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_N_reference_step01_N_spec.fits}
+  - {kind: ratio, band: N, det_key: img_n, step: 5, filter: PAH_8.6_ref, spec_filter: N_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_N_reference_step05_PAH_8.6_ref.fits,
+     spec_file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_N_reference_step01_N_spec.fits}
+  - {kind: ratio, band: N, det_key: img_n, step: 6, filter: PAH_11.25, spec_filter: N_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_N_reference_step06_PAH_11.25.fits,
+     spec_file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_N_reference_step01_N_spec.fits}
+  - {kind: ratio, band: N, det_key: img_n, step: 7, filter: PAH_11.25_ref, spec_filter: N_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_N_reference_step07_PAH_11.25_ref.fits,
+     spec_file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_N_reference_step01_N_spec.fits}
+  - {kind: ratio, band: N, det_key: img_n, step: 8, filter: Ne_II, spec_filter: N_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_N_reference_step08_Ne_II.fits,
+     spec_file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_N_reference_step01_N_spec.fits}
+  - {kind: ratio, band: N, det_key: img_n, step: 9, filter: Ne_II_ref, spec_filter: N_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_N_reference_step09_Ne_II_ref.fits,
+     spec_file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_N_reference_step01_N_spec.fits}
+  - {kind: ratio, band: N, det_key: img_n, step: 10, filter: S_IV, spec_filter: N_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_N_reference_step10_S_IV.fits,
+     spec_file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_N_reference_step01_N_spec.fits}
+  - {kind: ratio, band: N, det_key: img_n, step: 11, filter: S_IV_ref, spec_filter: N_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_N_reference_step11_S_IV_ref.fits,
+     spec_file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_N_reference_step01_N_spec.fits}
+  - {kind: ratio, band: N, det_key: img_n, step: 12, filter: N_spec, spec_filter: N_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_N_reference_step12_N_spec.fits,
+     spec_file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_N_reference_step01_N_spec.fits}
+  - {kind: ratio, band: N, det_key: img_n, step: 13, filter: N3, spec_filter: N_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_N_reference_step13_N3.fits,
+     spec_file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_N_reference_step01_N_spec.fits}
+  - {kind: ratio, band: N, det_key: img_n, step: 14, filter: N3, spec_filter: N_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_N_reference_step14_N3.fits,
+     spec_file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_N_reference_step01_N_spec.fits}
+  - {kind: ratio, band: N, det_key: img_n, step: 15, filter: N3, spec_filter: N_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_N_reference_step15_N3.fits,
+     spec_file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FILTER-FRAMES_N_reference_step01_N_spec.fits}
+  - {kind: fov, det_key: img_lm, step: 16, filter: L_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FOV-FRAMES_img_L_spec_reference_step16.fits}
+  - {kind: fov, det_key: img_lm, step: 17, filter: Lp,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FOV-FRAMES_img_Lp_reference_step17.fits}
+  - {kind: fov, det_key: img_lm, step: 18, filter: H2O-ice,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FOV-FRAMES_img_H2O-ice_reference_step18.fits}
+  - {kind: fov, det_key: img_lm, step: 19, filter: short-L,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FOV-FRAMES_img_short-L_reference_step19.fits}
+  - {kind: fov, det_key: img_lm, step: 20, filter: IB_4.05,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FOV-FRAMES_img_IB_4.05_reference_step20.fits}
+  - {kind: fov, det_key: img_lm, step: 21, filter: PAH_3.3,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FOV-FRAMES_img_PAH_3.3_reference_step21.fits}
+  - {kind: fov, det_key: img_lm, step: 22, filter: PAH_3.3_ref,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FOV-FRAMES_img_PAH_3.3_ref_reference_step22.fits}
+  - {kind: fov, det_key: img_lm, step: 23, filter: Br_alpha,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FOV-FRAMES_img_Br_alpha_reference_step23.fits}
+  - {kind: fov, det_key: img_lm, step: 24, filter: Br_alpha_ref,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FOV-FRAMES_img_Br_alpha_ref_reference_step24.fits}
+  - {kind: fov, det_key: img_lm, step: 25, filter: HCI_L_short,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FOV-FRAMES_img_HCI_L_short_reference_step25.fits}
+  - {kind: fov, det_key: img_lm, step: 26, filter: HCI_L_long,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FOV-FRAMES_img_HCI_L_long_reference_step26.fits}
+  - {kind: fov, det_key: img_lm, step: 27, filter: M_spec,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FOV-FRAMES_img_M_spec_reference_step27.fits}
+  - {kind: fov, det_key: img_lm, step: 28, filter: Mp,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FOV-FRAMES_img_Mp_reference_step28.fits}
+  - {kind: fov, det_key: img_lm, step: 29, filter: CO_1-0_ice,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FOV-FRAMES_img_CO_1-0_ice_reference_step29.fits}
+  - {kind: fov, det_key: img_lm, step: 30, filter: CO_ref,
+     file_name_abs: data/LSS_RAD_12_imaging_filter_transmission_simmed_data/LSS_RAD_12_FOV-FRAMES_img_CO_ref_reference_step30.fits}
