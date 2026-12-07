@@ -37,6 +37,8 @@ from dataclasses import dataclass, field
 from typing import Any
 
 import matplotlib.pyplot as plt
+from matplotlib.colors import ListedColormap
+from matplotlib.patches import Patch
 import numpy as np
 from astropy.io import ascii as ascii_io
 from astropy.io import fits
@@ -378,7 +380,7 @@ def measure_filter_ratio(result, observing):  # pylint: disable=too-many-locals
         warnings.simplefilter("ignore", RuntimeWarning)  # rows outside the slit
         lam_row = np.nanmedian(np.where(slit, lam_map, np.nan), axis=1)
 
-    result.maps = {"dev": dev, "slit": slit, "oob": oob}
+    result.maps = {"dev": dev, "slit": slit, "in_band": in_band, "oob": oob}
     result.rows = {"lam": lam_row, "dev": dev_row, "sem": sem_row}
     result.measured["n_in_band_px"] = int(np.count_nonzero(in_band))
     result.measured["n_oob_px"] = int(np.count_nonzero(oob))
@@ -573,13 +575,13 @@ def metis_2595_check(result):  # pylint: disable=too-many-locals
     )
     ny, nx = frame.shape
     radius = np.hypot(positions[:, 0] - (nx - 1) / 2, positions[:, 1] - (ny - 1) / 2)
+    r_frac = radius / (min(nx, ny) / 2)  # 1 at the nearest edge
     snr = flux / sigma
-    used = (radius <= float(fcfg["radius_frac"]) * min(nx, ny) / 2) & (
-        snr >= float(fcfg["min_snr"])
-    )
+    used = (r_frac <= float(fcfg["radius_frac"])) & (snr >= float(fcfg["min_snr"]))
     result.spots = {
         "x": positions[:, 0],
         "y": positions[:, 1],
+        "r_frac": r_frac,
         "flux": flux,
         "sigma": sigma,
         "snr": snr,
@@ -625,6 +627,99 @@ def metis_2595_check(result):  # pylint: disable=too-many-locals
     return result
 
 
+def _plot_region_map(ax, result):
+    """
+    Pixel classes of a ratio run on ax: outside the slit, the in-band pixels
+    (FILTER-RATIO), the out-of-band pixels (METIS-3849), and the slit pixels in
+    neither (in_band_transmission >= T_filter > out_of_band_transmission, i.e. the
+    filter's edges, or T_filter that low but T_spec <= in_band_transmission, i.e. the
+    edges of the *_spec band).
+    """
+    cfg = result.analysis_cfg
+    maps = result.maps
+    classes = np.zeros(maps["slit"].shape, dtype=int)
+    classes[maps["slit"]] = 1
+    classes[maps["in_band"]] = 2
+    classes[maps["oob"]] = 3
+    colors = ["white", "lightgrey", "tab:blue", "tab:orange"]
+    labels = [
+        "outside slit (slit mask of *_spec frame)",
+        "in slit, in neither region (filter or *_spec band edges)",
+        f"in band: lab T({result.filter}) > {cfg['in_band_transmission']:g}"
+        " -> FILTER-RATIO",
+        f"out of band: lab T({result.filter}) <= "
+        f"{cfg['out_of_band_transmission']:g},\n"
+        f"  T({result.spec_filter}) > {cfg['in_band_transmission']:g} -> METIS-3849",
+    ]
+    ax.imshow(
+        classes,
+        origin="lower",
+        cmap=ListedColormap(colors),
+        vmin=-0.5,
+        vmax=3.5,
+        interpolation="nearest",
+    )
+    handles = [
+        Patch(facecolor=c, edgecolor="k", lw=0.5, label=f"{lab} ({n:,} px)")
+        for c, lab, n in zip(colors, labels, np.bincount(classes.ravel(), minlength=4))
+    ]
+    ax.legend(
+        handles=handles,
+        loc="upper center",
+        bbox_to_anchor=(0.5, -0.15),
+        fontsize=7,
+        frameon=False,
+    )
+    ax.set_title("pixels used for each check", fontsize=9)
+    ax.set_xlabel("x [px]")
+    ax.set_ylabel("y [px] (dispersion direction)")
+
+
+def _plot_flux_cdfs(ax, spots, fcfg):
+    """
+    Empirical CDFs on ax of the spots' fluxes (S/N >= min_snr) within radius_frac of
+    the frame centre (in units of the centre-to-nearest-edge distance; the spots
+    METIS-2595 uses) and beyond it, with dashed lines at +/- 1% of the inner spots'
+    median flux.
+    """
+    frac = float(fcfg["radius_frac"])
+    bright = spots["snr"] >= float(fcfg["min_snr"])
+    groups = (
+        (bright & (spots["r_frac"] <= frac), f"r <= {100 * frac:.0f}% (used)"),
+        (bright & (spots["r_frac"] > frac), f"r > {100 * frac:.0f}%"),
+    )
+    for sel, label in groups:
+        flux = np.sort(spots["flux"][sel])
+        if flux.size:
+            ax.step(
+                flux,
+                np.arange(1, flux.size + 1) / flux.size,
+                where="post",
+                label=f"{label}, N = {flux.size}",
+            )
+    inner = spots["flux"][groups[0][0]]
+    if inner.size:
+        med = float(np.median(inner))
+        ax.axvline(med, color="k", lw=0.7, label=f"median (r <= {100 * frac:.0f}%)")
+        for sign in (-1, 1):
+            ax.axvline(
+                med * (1 + 0.01 * sign),
+                color="k",
+                ls="--",
+                lw=0.8,
+                label="median +/- 1%" if sign < 0 else None,
+            )
+    ax.set_ylim(0, 1.02)
+    ax.set_xlabel("flux [ADU per DIT]")
+    ax.set_ylabel("cumulative fraction of spots")
+    ax.set_title(
+        f"flux CDFs (S/N >= {fcfg['min_snr']}); r: distance from frame centre / "
+        "distance to nearest edge",
+        fontsize=8,
+    )
+    ax.legend(fontsize=7, loc="upper left")
+
+
 @pipeline_stage(
     name="lss_rad_12_fyi_plots",
     depends_on=("lss_rad_12_filter_ratio_check", "lss_rad_12_metis_2595_check"),
@@ -636,9 +731,10 @@ def metis_2595_check(result):  # pylint: disable=too-many-locals
 def plot_run(result):
     """
     FYI plot in result.results_dir: for a ratio run, the |measured / lab - 1| map in
-    the slit (in band), the out-of-band region, and the measured and lab ratios along
-    the central column vs. wavelength; for a FoV run, the spots' flux and deviation
-    from the brightest across the field.
+    the slit (in band), which pixels each check uses (_plot_region_map), and the
+    measured and lab ratios along the central column vs. wavelength; for a FoV run,
+    the spots' flux across the field and the CDFs of the spots' fluxes inside and
+    outside radius_frac (_plot_flux_cdfs).
 
     OUTPUTS:
     - str: written plot file
@@ -651,15 +747,12 @@ def plot_run(result):
         )
         fig.colorbar(image, ax=axes[0], label="|measured / lab ratio - 1|")
         axes[0].set_title(
-            f"{result.filter} / {result.spec_filter}: in band", fontsize=9
+            f"{result.filter} / {result.spec_filter}: deviation from lab, in band",
+            fontsize=9,
         )
-        axes[1].imshow(
-            result.maps["slit"].astype(int) + result.maps["oob"].astype(int),
-            origin="lower",
-            vmin=0,
-            vmax=2,
-        )
-        axes[1].set_title("slit (1) and out-of-band region (2)", fontsize=9)
+        axes[0].set_xlabel("x [px]")
+        axes[0].set_ylabel("y [px] (dispersion direction)")
+        _plot_region_map(axes[1], result)
         rows = result.rows
         axes[2].plot(rows["lam_col"], rows["ratio_col"], lw=0.7, label="measured")
         axes[2].plot(rows["lam_col"], rows["ref_col"], ls=":", label="lab")
@@ -672,7 +765,7 @@ def plot_run(result):
         )
         file_name = os.path.join(result.results_dir, f"{result.run_name}_ratio.png")
     else:
-        fig, axes = plt.subplots(1, 2, figsize=(12, 5))
+        fig, axes = plt.subplots(1, 2, figsize=(13, 5))
         spots = result.spots
         if spots:
             used = spots["used"]
@@ -680,23 +773,13 @@ def plot_run(result):
                 spots["x"][used], spots["y"][used], c=spots["flux"][used], s=25
             )
             fig.colorbar(sca, ax=axes[0], label="flux [ADU per DIT]")
-            fmax = np.max(spots["flux"][used]) if used.any() else 1.0
-            sca = axes[1].scatter(
-                spots["x"][used],
-                spots["y"][used],
-                c=100 * (fmax - spots["flux"][used]) / fmax,
-                s=25,
-                vmin=0,
-                vmax=5,
-            )
-            fig.colorbar(sca, ax=axes[1], label="(max - flux) / max [%]")
             axes[0].scatter(
                 spots["x"][~used], spots["y"][~used], marker="x", c="grey", s=15
             )
-        for ax in axes:
-            ax.set_aspect("equal")
-            ax.set_xlabel("x [px]")
-            ax.set_ylabel("y [px]")
+            _plot_flux_cdfs(axes[1], spots, result.analysis_cfg["fov"])
+        axes[0].set_aspect("equal")
+        axes[0].set_xlabel("x [px]")
+        axes[0].set_ylabel("y [px]")
         title = f"METIS-2595: {result.verdicts.get('METIS-2595', 'NOT EVALUATED')}"
         file_name = os.path.join(result.results_dir, f"{result.run_name}_fov.png")
     fig.suptitle(f"{result.run_name}: {title}", fontsize=10)

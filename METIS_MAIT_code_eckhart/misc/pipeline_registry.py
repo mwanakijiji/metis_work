@@ -26,6 +26,8 @@ CLUSTER_NOMBKG = "IMG-RAD-09 Nominal background behaviour"
 CLUSTER_PTEXT = "IMG-RAD-08 Point vs extended slope (stub)"
 CLUSTER_CHOP = "IMG-RAD-11 Background systematics with chopper (stub)"
 CLUSTER_LSS_FILT = "LSS-RAD-12 Imaging filter transmission"
+CLUSTER_LSS_RES = "LSS-OPT-10 Spectral resolving power"
+CLUSTER_LSS_WAVE = "LSS-OPT-09 Wavelength calibration"
 COLOR_FOV = "#1f77b4"
 COLOR_DISTORTION = "#ff7f0e"
 COLOR_PSF = "#2ca02c"
@@ -38,6 +40,8 @@ COLOR_NOMBKG = "#e377c2"
 COLOR_PTEXT = "#7f7f7f"
 COLOR_CHOP = "#aec7e8"
 COLOR_LSS_FILT = "#98df8a"
+COLOR_LSS_RES = "#ffbb78"
+COLOR_LSS_WAVE = "#c5b0d5"
 
 
 @dataclass(frozen=True)

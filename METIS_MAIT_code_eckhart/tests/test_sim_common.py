@@ -16,6 +16,8 @@ for _p in (_ROOT / "main_scripts", _ROOT / "misc"):
     if str(_p) not in sys.path:
         sys.path.insert(0, str(_p))
 
+import LSS_OPT_09_wavelength_calibration_SIM as sim_lss09  # noqa: E402
+import LSS_OPT_10_spectral_resolving_power_SIM as sim_lss10  # noqa: E402
 import LSS_RAD_12_imaging_filter_transmission_SIM as sim_lss12  # noqa: E402
 import IMG_OPT_01_METIS_AIT_img_cal_fov_SIM as sim01  # noqa: E402
 import IMG_OPT_02_METIS_AIT_img_cal_distortion_SIM as sim02  # noqa: E402
@@ -150,6 +152,10 @@ def test_scenario_configs_are_consistent():
         ),
         "config_file_LSS_RAD_12_filter_transmission_SIM.yaml": (
             sim_lss12.SIMULATORS
+        ),
+        "config_file_LSS_OPT_10_resolving_power_SIM.yaml": sim_lss10.SIMULATORS,
+        "config_file_LSS_OPT_09_wavelength_calibration_SIM.yaml": (
+            sim_lss09.SIMULATORS
         ),
     }
     for file_name, simulators in scenarios.items():
@@ -578,3 +584,101 @@ def test_lss_rad_12_bb_aperture_masks_and_table_steps():
         inst[name]["step"] for name in scenario["requirements"]["FOV-FRAMES"]["instruments"]
     )
     assert img == list(range(16, 31))
+
+
+@pytest.mark.parametrize("r_inj", [150.0, 250.0])
+def test_lss_opt_10_injection_is_the_measured_resolving_power(r_inj):
+    # LSS-OPT-10: broaden_lines widens the lines to the injected R in the quantity
+    # measure_frame_lines measures (FWHM of the box*Gaussian fit, lambda / (R x
+    # dispersion)), conserving flux
+    from modules import backbone_lss_opt_10_resolving_power as res
+
+    cfg = {
+        "slit_frac": 0.3,
+        "smooth_px": 5,
+        "edge_trim_px": 3,
+        "n_segments": 1,
+        "detect_nsigma": 10,
+        "min_sep_px": 40,
+        "line_half_window_px": 40,
+        "n_boot": 5,
+    }
+    ny, nx = 500, 120
+    rng = np.random.default_rng(3)
+    lam_map = np.repeat((4.0 + 1e-3 * np.arange(ny))[:, None], nx, axis=1)
+    line = res.line_model(np.arange(ny), 5000.0, 150, 5.0, 1.2, 0.0)
+    line += res.line_model(np.arange(ny), 5000.0, 350, 5.0, 1.2, 0.0)
+    frame = rng.normal(0.0, 0.5, (ny, nx))
+    frame[:, 20:100] += line[:, None]
+    nominal, _ = res.measure_frame_lines(frame, lam_map, cfg, 1e6, 1)
+    broadened, info = res.broaden_lines(frame, nominal, r_inj)
+    assert all(d["R_nominal"] > r_inj for d in info)
+    assert broadened[:, 20:100].sum() == pytest.approx(frame[:, 20:100].sum(), 1e-3)
+    measured, _ = res.measure_frame_lines(broadened, lam_map, cfg, 1e6, 1)
+    assert [d["R"] for d in measured] == pytest.approx([r_inj, r_inj], rel=0.02)
+
+
+def test_lss_in_band_lasers():
+    class _Wcu:  # pylint: disable=too-few-public-methods
+        meta = {
+            "laser_l_wave": 3.39,
+            "laser_m_wave": 5.26,
+            "laser_n_wave": [8.0, 9.0],
+            "laser_t_wave": [3.0, 4.19, 4.7],
+        }
+
+    from modules import lss_common
+
+    lines = lss_common.in_band_lasers({"wcu_source": _Wcu()}, 2.9, 4.2, 0.02)
+    assert lines == [3.0, 3.39]
+
+
+@pytest.mark.parametrize("inj", [0.1, 0.3])
+def test_lss_opt_09_injection_is_the_measured_error(inj):
+    # LSS-OPT-09: shift_rows by shift_for_error moves the lines so that the largest
+    # |line shift| / FWHM (the error METIS-1360 measures, for a solution from the
+    # unshifted frame) is the injected number of resolution elements
+    from modules import backbone_lss_opt_09_wavelength_calibration as wav
+    from modules import backbone_lss_opt_10_resolving_power as res
+
+    cfg = {
+        "slit_frac": 0.3,
+        "smooth_px": 5,
+        "edge_trim_px": 3,
+        "n_segments": 1,
+        "detect_nsigma": 10,
+        "min_sep_px": 40,
+        "line_half_window_px": 30,
+        "n_boot": 5,
+    }
+    ny, nx = 500, 120
+    lam_map = np.repeat((4.0 + 1e-3 * np.arange(ny))[:, None], nx, axis=1)
+    frame = np.random.default_rng(4).normal(0.0, 0.05, (ny, nx))
+    for row, width in ((150, 5.0), (350, 8.0)):  # two line widths
+        frame[:, 20:100] += res.line_model(np.arange(ny), 5000.0, row, width, 1.2, 0.0)[
+            :, None
+        ]
+    before, _ = res.measure_frame_lines(frame, lam_map, cfg, 1e6, 1)
+    shift = wav.shift_for_error([d["fwhm_px"] for d in before], inj)
+    after, _ = res.measure_frame_lines(wav.shift_rows(frame, shift), lam_map, cfg, 1e6, 1)
+    errors = [(a["center"] - b["center"]) / b["fwhm_px"] for a, b in zip(after, before)]
+    assert max(abs(e) for e in errors) == pytest.approx(inj, rel=0.01)
+
+
+def test_lss_opt_09_scenario_covers_every_slit_once():
+    with open(
+        _ROOT / "config" / "config_file_LSS_OPT_09_wavelength_calibration_SIM.yaml",
+        encoding="utf-8",
+    ) as file:
+        scenario = yaml.safe_load(file)
+    reqs = scenario["requirements"]
+    listed = reqs["METIS-1360"]["instruments"] + reqs["ALL-SLITS"]["instruments"]
+    assert sorted(listed) == sorted(scenario["instruments"])  # each set-up once
+    slits = {"A-19_0", "B-28_6", "C-38_1", "D-57_1", "E-114_2"}
+    for band in ("L", "M", "N"):
+        got = {
+            inst["properties"]["!OBS.slit"]
+            for inst in scenario["instruments"].values()
+            if inst["band"] == band
+        }
+        assert got == slits, band

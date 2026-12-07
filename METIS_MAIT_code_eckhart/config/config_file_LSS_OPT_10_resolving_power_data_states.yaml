@@ -1,0 +1,33 @@
+# LSS-OPT-10 spectral resolving power: analysis runs (data states)
+# Paths are relative to the project stem (METIS_MAIT_code_eckhart/), or absolute.
+# Each run inherits defaults; override only what differs.
+#
+# Files as written by LSS_OPT_10_spectral_resolving_power_SIM.py
+# (config/config_file_LSS_OPT_10_resolving_power_SIM.yaml): one WCU laser long-slit
+# frame per band and case: reference (unmodified; METIS-1222 for the instrument as
+# simulated), pass / fail (lines widened to the injected R; tests of the analysis,
+# EXPECTED in the header).
+# band: L, M, N (gain_e_per_adu in the observing config); det_key: the detector.
+
+defaults:
+  results_write_dir: results/LSS_OPT_10_spectral_resolving_power_analysis_results/
+
+runs:
+  - {band: L, det_key: img_lm, run_name: L_reference,
+     file_name_abs: data/LSS_OPT_10_spectral_resolving_power_simmed_data/LSS_OPT_10_METIS-1222_L_reference.fits}
+  - {band: L, det_key: img_lm, run_name: L_pass,
+     file_name_abs: data/LSS_OPT_10_spectral_resolving_power_simmed_data/LSS_OPT_10_METIS-1222_L_pass.fits}
+  - {band: L, det_key: img_lm, run_name: L_fail,
+     file_name_abs: data/LSS_OPT_10_spectral_resolving_power_simmed_data/LSS_OPT_10_METIS-1222_L_fail.fits}
+  - {band: M, det_key: img_lm, run_name: M_reference,
+     file_name_abs: data/LSS_OPT_10_spectral_resolving_power_simmed_data/LSS_OPT_10_METIS-1222_M_reference.fits}
+  - {band: M, det_key: img_lm, run_name: M_pass,
+     file_name_abs: data/LSS_OPT_10_spectral_resolving_power_simmed_data/LSS_OPT_10_METIS-1222_M_pass.fits}
+  - {band: M, det_key: img_lm, run_name: M_fail,
+     file_name_abs: data/LSS_OPT_10_spectral_resolving_power_simmed_data/LSS_OPT_10_METIS-1222_M_fail.fits}
+  - {band: N, det_key: img_n, run_name: N_reference,
+     file_name_abs: data/LSS_OPT_10_spectral_resolving_power_simmed_data/LSS_OPT_10_METIS-1222_N_reference.fits}
+  - {band: N, det_key: img_n, run_name: N_pass,
+     file_name_abs: data/LSS_OPT_10_spectral_resolving_power_simmed_data/LSS_OPT_10_METIS-1222_N_pass.fits}
+  - {band: N, det_key: img_n, run_name: N_fail,
+     file_name_abs: data/LSS_OPT_10_spectral_resolving_power_simmed_data/LSS_OPT_10_METIS-1222_N_fail.fits}

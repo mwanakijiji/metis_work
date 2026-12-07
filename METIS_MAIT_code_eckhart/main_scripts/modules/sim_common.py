@@ -289,6 +289,14 @@ def build_optical_train(instrument):
         metis["wcu_source"].set_temperature(**instrument["wcu_temperatures"])
         logging.info("WCU temperatures: %s K", instrument["wcu_temperatures"])
 
+    # WCU lamp ('bb' (default), 'laser' or 'off') and the tunable laser's lines, if set
+    if instrument.get("wcu_lamp") or instrument.get("tunable_laser_um") is not None:
+        set_wcu_lamp(
+            metis,
+            instrument.get("wcu_lamp") or "bb",
+            instrument.get("tunable_laser_um"),
+        )
+
     if not instrument.get("intrapixel_capacitance", True):
         metis["ipc"].include = False
         logging.info("Turning off inter-pixel capacitance")
@@ -313,6 +321,28 @@ def build_optical_train(instrument):
         pp_mask=instrument["pp_mask"],
     )
     return metis
+
+
+def set_wcu_lamp(metis, lamp, tunable_laser_um=None):
+    """
+    Switch the WCU lamp ('bb', 'laser' or 'off'; metis_wcu_config.yaml) and, if
+    tunable_laser_um is given, set the tunable laser's line(s) [um] first (an empty
+    list moves it out of every band: ScopeSim's dummy 0.001 um). The 'laser' lamp is
+    all WCU lasers at once (fixed L 3.39 um, M 5.26 um, the N-band lasers and the
+    tunable one); which lines are seen depends on the band. ScopeSim 0.11.2 has no
+    WCUSource.tune_laser, so the lines are then set in the effect's meta (as
+    tune_laser does, without its 1-30 um validation).
+    """
+    wcu = metis["wcu_source"]
+    if tunable_laser_um is not None:
+        waves = [float(w) for w in np.atleast_1d(tunable_laser_um)] or [0.001]
+        if hasattr(wcu, "tune_laser"):
+            wcu.tune_laser(waves, force=True)
+        else:
+            wcu.meta["laser_t_wave"] = waves
+        logging.info("WCU tunable laser: %s um", waves)
+    wcu.set_lamp(lamp)  # recomputes the lamp and FP-mask emission
+    logging.info("WCU lamp: %s", lamp)
 
 
 def set_fpmask_shift(metis, shift_xy_arcsec):

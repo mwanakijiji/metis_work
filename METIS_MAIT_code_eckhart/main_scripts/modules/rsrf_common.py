@@ -29,6 +29,7 @@ from pathlib import Path
 import numpy as np
 from astropy import units as u
 from astropy.io import ascii as ascii_io
+from astropy.io import fits
 from astropy.modeling.models import BlackBody
 from scipy.ndimage import gaussian_filter1d
 
@@ -80,6 +81,24 @@ def lss_wavelength_map(metis, shape, det_key, irdb_dir):
     lam_map = np.asarray(trace.xy2lam(x_mm, y_mm, grid=False), dtype=float)
     xi_map = np.asarray(trace.xy2xi(x_mm, y_mm, grid=False), dtype=float)
     return lam_map, xi_map, trace
+
+
+def wavelength_map_hdu(metis, shape, det_key, irdb_dir):
+    """
+    WAVELENGTH_MAP extension of an LSS SIM file: the wavelength [um] of every detector
+    pixel from the spectral trace (lss_wavelength_map), NaN outside the trace's
+    wavelength range; header TRACE_ID, WAVEMIN, WAVEMAX.
+    """
+    lam_map, _, trace = lss_wavelength_map(metis, shape, det_key, irdb_dir)
+    outside = (lam_map < float(trace.wave_min)) | (lam_map > float(trace.wave_max))
+    hdu = fits.ImageHDU(
+        np.where(outside, np.nan, lam_map).astype(np.float32), name="WAVELENGTH_MAP"
+    )
+    hdu.header["BUNIT"] = "um"
+    hdu.header["TRACE_ID"] = (str(trace.trace_id), "ScopeSim spectral trace")
+    hdu.header["WAVEMIN"] = (float(trace.wave_min), "Trace wavelength min (um)")
+    hdu.header["WAVEMAX"] = (float(trace.wave_max), "Trace wavelength max (um)")
+    return hdu
 
 
 def slit_columns(image, slit_frac=0.5):

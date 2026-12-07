@@ -1,0 +1,111 @@
+# Scenario for LSS_OPT_09_wavelength_calibration_SIM.py: one entry per requirement.
+# Format and options: see modules/sim_common.py and
+# config_file_IMG_RAD_07_phot_performance_SIM.yaml.
+# Files: data/LSS_OPT_09_wavelength_calibration_simmed_data/
+#   LSS_OPT_09_METIS-1360_<band>_<slit>_<case>.fits (default slits: reference, pass,
+#   fail) and LSS_OPT_09_ALL-SLITS_<band>_<slit>_reference.fits (the other slits)
+#
+# LSS-OPT-09 (E-REP-MPIA-MET-1261 0-2, 19-11-2026): "laser lines must be detected with
+# a SNR of at least 50 in all LSS configurations". The instrument configuration and
+# test sequence are not given yet (sect. 1.5), so the set-ups below are PLACEHOLDERS:
+# every LSS slit (IRDB METIS.yaml slit_wheel) in each LSS WCU mode, with the modes'
+# default ADC and detector readout modes (slow; low_capacity), PPS-CFO2 with its _WCU
+# PSF kernel, WCU FP mask open, WCU lamp 'laser' (all WCU lasers at once).
+# - tunable_laser_um: as in LSS-OPT-10 (PLACEHOLDERS, the tunable laser's range is not
+#   known); fixed lasers: 3.39 um in L, 8.0-12.4 um in N (5.26 um is outside the M
+#   trace); the tunable laser is moved out of the N band (empty list)
+# - dit / ndit: run_scenario shortens the DIT if the raw laser frame peaks > 0.8 sat
+#   (the wider slits pass more laser light)
+# - band: L, M, N (gain_e_per_adu in the observing config, BANDSET card)
+
+lss_laser: &lss_laser
+  fp_mask: open
+  pp_mask: PPS-CFO2
+  psf_kernel: null # -> PPS-CFO2_WCU
+  nd_filter: null
+  intrapixel_capacitance: true
+  wcu_lamp: laser
+
+lss_l: &lss_l
+  <<: *lss_laser
+  band: L
+  obs_mode: wcu_lss_l
+  obs_filter: L_spec
+  tunable_laser_um: [2.95, 3.15, 3.6, 3.85, 4.15] # PLACEHOLDER
+  dit: 0.15 # s
+  ndit: 10
+
+lss_m: &lss_m
+  <<: *lss_laser
+  band: M
+  obs_mode: wcu_lss_m
+  obs_filter: M_spec
+  tunable_laser_um: [4.55, 4.7, 4.85, 5.0, 5.15] # PLACEHOLDER
+  dit: 0.1 # s
+  ndit: 10
+
+lss_n: &lss_n
+  <<: *lss_laser
+  band: N
+  obs_mode: wcu_lss_n
+  obs_filter: N_spec
+  tunable_laser_um: [] # out of the band: the fixed N-band lasers only
+  dit: 0.02 # s
+  ndit: 100
+
+instruments:
+  L_A-19_0: {<<: *lss_l, properties: {"!OBS.slit": A-19_0}}
+  L_B-28_6: {<<: *lss_l, properties: {"!OBS.slit": B-28_6}}
+  L_C-38_1: {<<: *lss_l, properties: {"!OBS.slit": C-38_1}} # default
+  L_D-57_1: {<<: *lss_l, properties: {"!OBS.slit": D-57_1}}
+  L_E-114_2: {<<: *lss_l, properties: {"!OBS.slit": E-114_2}}
+  M_A-19_0: {<<: *lss_m, properties: {"!OBS.slit": A-19_0}}
+  M_B-28_6: {<<: *lss_m, properties: {"!OBS.slit": B-28_6}}
+  M_C-38_1: {<<: *lss_m, properties: {"!OBS.slit": C-38_1}} # default
+  M_D-57_1: {<<: *lss_m, properties: {"!OBS.slit": D-57_1}}
+  M_E-114_2: {<<: *lss_m, properties: {"!OBS.slit": E-114_2}}
+  N_A-19_0: {<<: *lss_n, properties: {"!OBS.slit": A-19_0}}
+  N_B-28_6: {<<: *lss_n, properties: {"!OBS.slit": B-28_6}}
+  N_C-38_1: {<<: *lss_n, properties: {"!OBS.slit": C-38_1}}
+  N_D-57_1: {<<: *lss_n, properties: {"!OBS.slit": D-57_1}} # default
+  N_E-114_2: {<<: *lss_n, properties: {"!OBS.slit": E-114_2}}
+
+requirements:
+
+  METIS-1360:
+    simulate: true
+    # the modes' default slits: reference, and the pass / fail injections
+    instruments: [L_C-38_1, M_C-38_1, N_D-57_1]
+    req_id: METIS-1360
+    description: >-
+      For long-slit spectroscopy, the slit position and wavelength calibration shall
+      be known to better than 1/5th of a resolution element after post-processing,
+      without the need for a dedicated calibration measurement between observations.
+      As a goal, the intrinsic position repeatability of the slit masks in CFO-FP2 for
+      the long-slit spectroscopy mode shall be 0.77 mas PtV (projected on sky) or
+      better in the dispersion direction.
+    limit:
+      max_error_res_el:
+        value: 0.2
+        pass_if: "<="
+        unit: resolution elements (line FWHM)
+        note: >-
+          largest |lambda_solution(row) - lambda_laser| over the lines and slit
+          segments of the observation frame, with the calibration frame's solution
+    # injected: the observation frame shifted along the dispersion so that the
+    # narrowest line is off by this many resolution elements
+    cases:
+      pass: {inject: {max_error_res_el: 0.1}}
+      fail: {inject: {max_error_res_el: 0.3}}
+
+  ALL-SLITS:
+    simulate: true
+    # the other slits: reference frames only (METIS-1360 and the S/N >= 50 test goal
+    # for all LSS configurations)
+    instruments: [L_A-19_0, L_B-28_6, L_D-57_1, L_E-114_2, M_A-19_0, M_B-28_6,
+                  M_D-57_1, M_E-114_2, N_A-19_0, N_B-28_6, N_C-38_1, N_E-114_2]
+    req_id: METIS-1360
+    description: >-
+      Laser lines must be detected with a SNR of at least 50 in all LSS configurations
+      in order to check the requirement on wavelength calibration (METIS-1360).
+    # no limit or cases: one unmodified calibration + observation pair per slit

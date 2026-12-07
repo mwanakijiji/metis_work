@@ -1,0 +1,76 @@
+# Scenario for LSS_OPT_10_spectral_resolving_power_SIM.py: one entry per requirement.
+# Format and options: see modules/sim_common.py and
+# config_file_IMG_RAD_07_phot_performance_SIM.yaml.
+# Files: data/LSS_OPT_10_spectral_resolving_power_simmed_data/
+#   LSS_OPT_10_METIS-1222_<band>_<case>.fits, case: reference (unmodified laser
+#   frame), pass, fail (lines widened to the injected R)
+#
+# LSS-OPT-10 (E-REP-MPIA-MET-1262 0-2, 19-11-2026): the instrument configuration and
+# test sequence are not given yet (sect. 1.5 is empty), so the set-ups below are
+# PLACEHOLDERS: one long-slit setting per band (METIS-1222: "in one setting each"),
+# the LSS WCU modes with their default slits (C-38_1 in L and M, D-57_1 in N), ADC and
+# detector readout modes (slow; low_capacity), PPS-CFO2 with its _WCU PSF kernel, WCU
+# FP mask open, WCU lamp 'laser' (all WCU lasers at once).
+# - tunable_laser_um: lines of the tunable QCL (IRDB default 4.68-4.77 um) spread over
+#   the band's LSS trace (L 2.9-4.2 um, M 4.5-5.2 um), PLACEHOLDERS (its tuning range
+#   is not known). The fixed lasers add 3.39 um in L (5.26 um is outside the M trace)
+#   and 8.0, 9.0, 10.4, 11.5, 12.4 um in N; in N the tunable laser is moved out of the
+#   band (empty list). Lines >= ~0.2 um apart, so that the widest injected lines (fail
+#   case, R = 150) don't overlap.
+# - dit / ndit: run_scenario shortens the DIT if the raw laser frame peaks > 0.8 sat
+#   (saturation of the LSS modes' default readout modes: saturation_adu_by_obs_mode in
+#   the common observing config)
+
+lss_laser: &lss_laser
+  fp_mask: open
+  pp_mask: PPS-CFO2
+  psf_kernel: null # -> PPS-CFO2_WCU
+  nd_filter: null
+  intrapixel_capacitance: true
+  wcu_lamp: laser
+
+instruments:
+  L: # LM detector (HAWAII-2RG)
+    <<: *lss_laser
+    obs_mode: wcu_lss_l
+    obs_filter: L_spec
+    tunable_laser_um: [2.95, 3.15, 3.6, 3.85, 4.15] # PLACEHOLDER
+    dit: 0.15 # s
+    ndit: 10
+  M: # LM detector (HAWAII-2RG)
+    <<: *lss_laser
+    obs_mode: wcu_lss_m
+    obs_filter: M_spec
+    tunable_laser_um: [4.55, 4.7, 4.85, 5.0, 5.15] # PLACEHOLDER
+    dit: 0.1 # s
+    ndit: 10
+  N: # N detector (GeoSnap)
+    <<: *lss_laser
+    obs_mode: wcu_lss_n
+    obs_filter: N_spec
+    tunable_laser_um: [] # out of the band: the fixed N-band lasers only
+    dit: 0.02 # s
+    ndit: 100
+
+requirements:
+
+  METIS-1222:
+    simulate: true
+    instruments: [L, M, N]
+    req_id: METIS-1222
+    description: >-
+      Mid-infrared ELT Imager and Spectrograph (METIS) shall provide low-resolution
+      (R >= 200) spectroscopy over the entire L, M, and N bands in one setting each.
+    limit:
+      resolving_power:
+        value: 200
+        pass_if: ">="
+        unit: lambda / FWHM
+        note: >-
+          lowest R of the laser lines (every line, every slit segment), FWHM of the
+          fitted box*Gaussian line profile
+    # injected: every line widened to this R (the nominal R of the simulated LSS is
+    # higher, ~300-1500, so both cases can be made by widening the lines)
+    cases:
+      pass: {inject: {resolving_power: 250}}
+      fail: {inject: {resolving_power: 150}}

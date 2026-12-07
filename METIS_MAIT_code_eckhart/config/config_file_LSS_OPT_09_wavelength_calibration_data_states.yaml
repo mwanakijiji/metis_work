@@ -1,0 +1,63 @@
+# LSS-OPT-09 wavelength characterisation: analysis runs (data states)
+# Paths are relative to the project stem (METIS_MAIT_code_eckhart/), or absolute.
+# Each run inherits defaults; override only what differs.
+#
+# Files as written by LSS_OPT_09_wavelength_calibration_SIM.py
+# (config/config_file_LSS_OPT_09_wavelength_calibration_SIM.yaml), one per LSS
+# configuration (band, slit) and case; each has the calibration frame
+# (CALIB_BCKGD_SUBTED) and the observation frame (BCKGD_SUBTED):
+# - reference: all 15 configurations (METIS-1360, its goal and the S/N >= 50 test
+#   goal for the instrument as simulated);
+# - pass / fail: the default slit of each band (observation frame shifted along the
+#   dispersion; tests of the analysis, EXPECTED in the header).
+# band: L, M, N (gain_e_per_adu in the observing config); det_key: the detector (its
+# pixel scale converts the slit shift to mas).
+
+defaults:
+  results_write_dir: results/LSS_OPT_09_wavelength_calibration_analysis_results/
+
+runs:
+  # default slits: reference, pass, fail (requirement METIS-1360)
+  - {band: L, slit: C-38_1, det_key: img_lm, run_name: L_C-38_1_reference,
+     file_name_abs: data/LSS_OPT_09_wavelength_calibration_simmed_data/LSS_OPT_09_METIS-1360_L_C-38_1_reference.fits}
+  - {band: L, slit: C-38_1, det_key: img_lm, run_name: L_C-38_1_pass,
+     file_name_abs: data/LSS_OPT_09_wavelength_calibration_simmed_data/LSS_OPT_09_METIS-1360_L_C-38_1_pass.fits}
+  - {band: L, slit: C-38_1, det_key: img_lm, run_name: L_C-38_1_fail,
+     file_name_abs: data/LSS_OPT_09_wavelength_calibration_simmed_data/LSS_OPT_09_METIS-1360_L_C-38_1_fail.fits}
+  - {band: M, slit: C-38_1, det_key: img_lm, run_name: M_C-38_1_reference,
+     file_name_abs: data/LSS_OPT_09_wavelength_calibration_simmed_data/LSS_OPT_09_METIS-1360_M_C-38_1_reference.fits}
+  - {band: M, slit: C-38_1, det_key: img_lm, run_name: M_C-38_1_pass,
+     file_name_abs: data/LSS_OPT_09_wavelength_calibration_simmed_data/LSS_OPT_09_METIS-1360_M_C-38_1_pass.fits}
+  - {band: M, slit: C-38_1, det_key: img_lm, run_name: M_C-38_1_fail,
+     file_name_abs: data/LSS_OPT_09_wavelength_calibration_simmed_data/LSS_OPT_09_METIS-1360_M_C-38_1_fail.fits}
+  - {band: N, slit: D-57_1, det_key: img_n, run_name: N_D-57_1_reference,
+     file_name_abs: data/LSS_OPT_09_wavelength_calibration_simmed_data/LSS_OPT_09_METIS-1360_N_D-57_1_reference.fits}
+  - {band: N, slit: D-57_1, det_key: img_n, run_name: N_D-57_1_pass,
+     file_name_abs: data/LSS_OPT_09_wavelength_calibration_simmed_data/LSS_OPT_09_METIS-1360_N_D-57_1_pass.fits}
+  - {band: N, slit: D-57_1, det_key: img_n, run_name: N_D-57_1_fail,
+     file_name_abs: data/LSS_OPT_09_wavelength_calibration_simmed_data/LSS_OPT_09_METIS-1360_N_D-57_1_fail.fits}
+  # the other slits: reference (requirement ALL-SLITS)
+  - {band: L, slit: A-19_0, det_key: img_lm, run_name: L_A-19_0_reference,
+     file_name_abs: data/LSS_OPT_09_wavelength_calibration_simmed_data/LSS_OPT_09_ALL-SLITS_L_A-19_0_reference.fits}
+  - {band: L, slit: B-28_6, det_key: img_lm, run_name: L_B-28_6_reference,
+     file_name_abs: data/LSS_OPT_09_wavelength_calibration_simmed_data/LSS_OPT_09_ALL-SLITS_L_B-28_6_reference.fits}
+  - {band: L, slit: D-57_1, det_key: img_lm, run_name: L_D-57_1_reference,
+     file_name_abs: data/LSS_OPT_09_wavelength_calibration_simmed_data/LSS_OPT_09_ALL-SLITS_L_D-57_1_reference.fits}
+  - {band: L, slit: E-114_2, det_key: img_lm, run_name: L_E-114_2_reference,
+     file_name_abs: data/LSS_OPT_09_wavelength_calibration_simmed_data/LSS_OPT_09_ALL-SLITS_L_E-114_2_reference.fits}
+  - {band: M, slit: A-19_0, det_key: img_lm, run_name: M_A-19_0_reference,
+     file_name_abs: data/LSS_OPT_09_wavelength_calibration_simmed_data/LSS_OPT_09_ALL-SLITS_M_A-19_0_reference.fits}
+  - {band: M, slit: B-28_6, det_key: img_lm, run_name: M_B-28_6_reference,
+     file_name_abs: data/LSS_OPT_09_wavelength_calibration_simmed_data/LSS_OPT_09_ALL-SLITS_M_B-28_6_reference.fits}
+  - {band: M, slit: D-57_1, det_key: img_lm, run_name: M_D-57_1_reference,
+     file_name_abs: data/LSS_OPT_09_wavelength_calibration_simmed_data/LSS_OPT_09_ALL-SLITS_M_D-57_1_reference.fits}
+  - {band: M, slit: E-114_2, det_key: img_lm, run_name: M_E-114_2_reference,
+     file_name_abs: data/LSS_OPT_09_wavelength_calibration_simmed_data/LSS_OPT_09_ALL-SLITS_M_E-114_2_reference.fits}
+  - {band: N, slit: A-19_0, det_key: img_n, run_name: N_A-19_0_reference,
+     file_name_abs: data/LSS_OPT_09_wavelength_calibration_simmed_data/LSS_OPT_09_ALL-SLITS_N_A-19_0_reference.fits}
+  - {band: N, slit: B-28_6, det_key: img_n, run_name: N_B-28_6_reference,
+     file_name_abs: data/LSS_OPT_09_wavelength_calibration_simmed_data/LSS_OPT_09_ALL-SLITS_N_B-28_6_reference.fits}
+  - {band: N, slit: C-38_1, det_key: img_n, run_name: N_C-38_1_reference,
+     file_name_abs: data/LSS_OPT_09_wavelength_calibration_simmed_data/LSS_OPT_09_ALL-SLITS_N_C-38_1_reference.fits}
+  - {band: N, slit: E-114_2, det_key: img_n, run_name: N_E-114_2_reference,
+     file_name_abs: data/LSS_OPT_09_wavelength_calibration_simmed_data/LSS_OPT_09_ALL-SLITS_N_E-114_2_reference.fits}

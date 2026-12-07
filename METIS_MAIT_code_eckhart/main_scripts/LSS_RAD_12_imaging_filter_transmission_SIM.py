@@ -70,7 +70,7 @@ fraction (BB_MASK, BB_APER), the WCU temperatures (BB_TEMP, IS_TEMP, WCU_TEMP), 
 focal plane, slit, ADC and readout mode (CFO_FP, SLIT, ADC, DET_MODE), the band
 (BANDSET), REQ_ID / CASE ('reference') / SIMVER, and the saturation check (SAT_ADU,
 PEAKFRAC). Each long-slit file also has a WAVELENGTH_MAP extension: the wavelength
-[um] of every pixel, from ScopeSim's spectral trace (rsrf_common.lss_wavelength_map;
+[um] of every pixel, from ScopeSim's spectral trace (rsrf_common.wavelength_map_hdu;
 NaN outside the trace's wavelength range). It stands in for the notebook's
 lambdaMap_<band>.dat.
 
@@ -88,7 +88,6 @@ import datetime
 import logging
 
 import numpy as np
-from astropy.io import fits
 
 from modules import rsrf_common, sim_common
 from modules.config_common import load_observing_config
@@ -159,26 +158,6 @@ def step_cards(step, mask, aperture):
     ]
 
 
-def wavelength_map_hdu(metis, shape, det_key):
-    """
-    WAVELENGTH_MAP extension: the wavelength [um] of every detector pixel from the
-    spectral trace (rsrf_common.lss_wavelength_map), NaN outside the trace's
-    wavelength range.
-    """
-    lam_map, _, trace = rsrf_common.lss_wavelength_map(
-        metis, shape, det_key, sim_common.IRDB_DIR
-    )
-    outside = (lam_map < float(trace.wave_min)) | (lam_map > float(trace.wave_max))
-    hdu = fits.ImageHDU(
-        np.where(outside, np.nan, lam_map).astype(np.float32), name="WAVELENGTH_MAP"
-    )
-    hdu.header["BUNIT"] = "um"
-    hdu.header["TRACE_ID"] = (str(trace.trace_id), "ScopeSim spectral trace")
-    hdu.header["WAVEMIN"] = (float(trace.wave_min), "Trace wavelength min (um)")
-    hdu.header["WAVEMAX"] = (float(trace.wave_max), "Trace wavelength max (um)")
-    return hdu
-
-
 @pipeline_stage(
     name="simulate_lss_rad_12_filter_frames",
     cluster=CLUSTER_LSS_FILT,
@@ -224,7 +203,9 @@ def simulate_filter_transmission(
             float(np.median(background)),
         )
         if lam_hdu is None:  # same trace for all filters of the band
-            lam_hdu = wavelength_map_hdu(ctx.metis, raw.shape, ctx.det_key)
+            lam_hdu = rsrf_common.wavelength_map_hdu(
+                ctx.metis, raw.shape, ctx.det_key, sim_common.IRDB_DIR
+            )
             logging.info(
                 "%s %s: wavelength map %.4g-%.4g um (trace %s)",
                 req_key,

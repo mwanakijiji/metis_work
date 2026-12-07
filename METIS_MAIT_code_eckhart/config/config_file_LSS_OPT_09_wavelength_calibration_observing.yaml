@@ -1,0 +1,48 @@
+# LSS-OPT-09 wavelength characterisation: analysis parameters and limits, merged on top
+# of config_file_common_observing_params.yaml (load_observing_config) by
+# LSS_OPT_09_wavelength_calibration_ANALYSIS.py, and by the SIM (the same line fits
+# give the lines' FWHM for its injection). The line finding and fitting parameters are
+# those of LSS-OPT-10 (backbone_lss_opt_10_resolving_power; see
+# config_file_LSS_OPT_10_resolving_power_observing.yaml).
+
+lss_opt_09:
+  # slit columns (from the calibration frame)
+  slit_frac: 0.3
+  smooth_px: 15
+  edge_trim_px: 10
+  # slit segments along the slit, each with its own wavelength solution (a line tilt
+  # or curvature along the slit is then part of the solution)
+  n_segments: 4
+  # lines: peaks > detect_nsigma x the spectrum's noise, >= min_sep_px apart; fitted
+  # within line_half_window_px rows; centre / FWHM / flux noise from n_boot
+  # parametric-bootstrap refits
+  detect_nsigma: 10
+  min_sep_px: 150
+  line_half_window_px: 120
+  n_boot: 30
+  # a line is identified with an expected laser line (LASERS card) within
+  # match_tol_um (calibration frame: of its wavelength in WAVELENGTH_MAP; observation
+  # frame: of its wavelength from the calibration's solution)
+  match_tol_um: 0.01
+  # SIM: laser lines expected if inside the trace's wavelength range by >= this
+  laser_edge_um: 0.02
+  # wavelength solution lambda(row) per slit segment: polynomial order (reduced to
+  # n_lines - 1 if there are fewer lines)
+  poly_order: 2
+  # test goal: every laser line at S/N >= min_snr (whole slit, calibration frame)
+  min_snr: 50
+  # e- / ADU per band, for the photon noise of the lines (LSS modes' default readout
+  # modes: H2RG slow 2.5, GeoSnap low_capacity 14)
+  gain_e_per_adu:
+    L: 2.5
+    M: 2.5
+    N: 14
+  # PASS if |error| + n_sigma x noise <= limit for every line, FAIL if |error| -
+  # n_sigma x noise > limit for any, else INCONCLUSIVE
+  n_sigma: 3
+  # raw readout max must be <= saturation_frac x saturation (as the SIM's MAX_RAW_FRAC)
+  saturation_frac: 0.8
+  limits:
+    METIS-1360:
+      max_error_res_el: 0.2 # 1/5 of a resolution element
+      slit_repeatability_mas_ptv: 0.77 # goal
