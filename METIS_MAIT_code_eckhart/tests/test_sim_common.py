@@ -479,27 +479,6 @@ def test_frame_times_and_label():
     assert sim_opt05.timescale_label(3600.0) == "3600s"
 
 
-def test_rad08_ellipse_disk_hdu():
-    """IMG-RAD-08 fallback disk: flux normalised, zero outside the ellipse, centred."""
-    cfg = {
-        "semimajor_arcsec": 0.6,
-        "axis_ratio": 0.5,
-        "pa_deg": 0.0,  # major axis along y
-        "scale_length_arcsec": 0.3,
-        "pixel_scale_arcsec": 0.01,
-        "npix": 201,
-    }
-    hdu = sim_rad08.ellipse_disk_hdu(cfg, total_flux_jy=2.0)
-    image = hdu.data
-    assert np.isclose(image.sum(), 2.0)
-    assert np.unravel_index(np.argmax(image), image.shape) == (100, 100)
-    # along y (major axis) the disk reaches 0.6", along x (minor) only 0.3"
-    assert image[100 + 55, 100] > 0 and image[100 + 65, 100] == 0
-    assert image[100, 100 + 25] > 0 and image[100, 100 + 35] == 0
-    assert hdu.header["CUNIT1"] == "deg"
-    assert np.isclose(hdu.header["CDELT1"] * 3600, 0.01)
-
-
 def test_nd_filter_transmission():
     assert config_common.nd_filter_transmission(None) == 1.0
     assert config_common.nd_filter_transmission("None") == 1.0
@@ -541,26 +520,45 @@ def test_flux_calibration_pinned_to_common_config():
     assert rad09["flux_calibration_is_placeholder"] is True
 
 
-def test_rad08_slope_injection():
-    """IMG-RAD-08: the tilt injects slope_rel_diff = |slope_ext / slope_pt - 1|."""
+def test_rad08_segment_slope():
+    """IMG-RAD-08: segment_slope of f_nu ~ lambda**1.05 is 1.05."""
     import astropy.units as u  # pylint: disable=import-outside-toplevel
     from synphot import Empirical1D, SourceSpectrum  # noqa: E501  # pylint: disable=import-outside-toplevel
     from synphot import units as su  # pylint: disable=import-outside-toplevel
 
-    # f_nu proportional to lambda**1.05 (in Jy), as a PHOTLAM SourceSpectrum
     wave = np.linspace(2.5, 5.0, 2001) * u.um
     fnu = (wave.value / 3.82) ** 1.05 * u.Jy
     spec = SourceSpectrum(
         Empirical1D, points=wave, lookup_table=su.convert_flux(wave, fnu, su.PHOTLAM)
     )
-    wmin, wmax, ref = 3.29e-6, 4.06e-6, 3.82e-6
-    alpha = sim_rad08.segment_slope(spec, wmin, wmax)
+    alpha = sim_rad08.segment_slope(spec, 3.29e-6, 4.06e-6)
     assert np.isclose(alpha, 1.05, rtol=1e-3)
+
+
+def test_rad08_tilt_injection_is_measured_slope_rel_diff():
+    """
+    IMG-RAD-08: the flat's per-filter tilt factor (lambda_c / ref)**(rel x alpha),
+    measured as the ANALYSIS does (fit_log_slope of point and flat rates,
+    slope_rel_diff), gives back the injected slope_rel_diff.
+    """
+    from modules import backbone_img_rad_08_point as rad08  # noqa: E501  # pylint: disable=import-outside-toplevel
+
+    lam = np.array([3.29e-6, 3.82e-6, 4.06e-6])  # short-L, Lp, Br_alpha
+    ref, alpha = 3.82e-6, 1.05
+    # instrumental rates: arbitrary response x the intrinsic slope
+    response = np.array([0.7, 1.0, 0.85])
+    point = response * (lam / ref) ** alpha * 1e4
+    assert np.isclose(sim_rad08.tilt_factor(ref, ref, 0.3), 1.0)
     for rel_diff in (0.01, 0.10):
-        tilted = sim_rad08.tilt_spectrum(spec, ref, rel_diff * alpha)
-        slope_ext = sim_rad08.segment_slope(tilted, wmin, wmax)
-        assert np.isclose(abs(slope_ext / alpha - 1), rel_diff, rtol=1e-3)
-        assert np.isclose(sim_rad08.fnu_jy(tilted, ref), sim_rad08.fnu_jy(spec, ref))
+        factors = [sim_rad08.tilt_factor(x, ref, rel_diff * alpha) for x in lam]
+        flat = 37.0 * point * np.array(factors)
+        fit_p = rad08.fit_log_slope(lam, point, point * 1e-4)
+        fit_e = rad08.fit_log_slope(lam, flat, flat * 1e-4)
+        value, sig = rad08.slope_rel_diff(
+            fit_p["slope"], fit_p["slope_err"], fit_e["slope"], fit_e["slope_err"], alpha
+        )
+        assert np.isclose(value, rel_diff, rtol=1e-6)
+        assert 0 < sig < 0.01
 
 
 def test_lss_rad_12_bb_aperture_masks_and_table_steps():

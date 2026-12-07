@@ -68,7 +68,9 @@ instruments:
   N_B-28_6: {<<: *lss_n, properties: {"!OBS.slit": B-28_6}}
   N_C-38_1: {<<: *lss_n, properties: {"!OBS.slit": C-38_1}}
   N_D-57_1: {<<: *lss_n, properties: {"!OBS.slit": D-57_1}} # default
-  N_E-114_2: {<<: *lss_n, properties: {"!OBS.slit": E-114_2}}
+  # widest slit: the background alone is 0.83 of saturation at DIT 0.02 s, so the
+  # GeoSnap mindit (0.011 s; same total exposure)
+  N_E-114_2: {<<: *lss_n, dit: 0.011, ndit: 180, properties: {"!OBS.slit": E-114_2}}
 
 requirements:
 

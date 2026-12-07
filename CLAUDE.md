@@ -48,7 +48,9 @@ Linting is done by the git pre-commit hook (`.git/hooks/pre-commit`, run from
 `docs/uml/pipeline_flow.{dot,svg}` (`docs/uml/render_pipeline_flow.py`) and `git add`s
 them. Per-test diagrams (SIM/ANALYSIS call graphs, result-field data flow, SIM→ANALYSIS
 I/O map, overview + `.md` table) are made by `python docs/uml/render_test_diagrams.py
-IMG_OPT_06` (or `--all`) into `docs/uml/tests/` (ast-only, needs graphviz `dot`).
+IMG_OPT_06` (or `--all`) into `docs/uml/tests/` (ast-only, needs graphviz `dot`; on
+the host, `dot` is in `~/miniconda3/envs/metis/bin/`, so put it on `PATH` to get the
+SVGs; the per-test renderer knows the IMG tests only, not yet the LSS ones).
 
 ## Architecture
 
@@ -83,13 +85,17 @@ requirement texts are quoted in the script docstrings) has a pair of scripts in
 - `*_ANALYSIS.py`: thin `main()` that loads YAML configs, loops over "data states" (one
   per FITS file) and calls the pipeline stages in order, ending with the test's
   `log_test_outcome()`, the one place where pass/fail of each requirement is decided
-  and logged to a timestamped log file.
+  and logged to a timestamped log file. Besides the verdicts, each run writes a
+  characterization data product (below; so far LSS-OPT-10).
 - `modules/backbone_img_<opt|rad>_NN_*.py` (e.g. `backbone_img_opt_04_stray_light.py`):
   the actual analysis, one module per test. Shared helpers: `modules/helpers.py`
   (`setup_logging`, `load_config_and_pipe`, `pipe_2_log`), `modules/config_common.py`
   (`load_observing_config`), `modules/psf_grid_prep.py` (`load_fits_data`, which works
   around the Errno 35 issue; 2-pass oversampled centroiding) and
-  `modules/stray_light_common.py` (everything IMG-04 and IMG-06 share).
+  `modules/stray_light_common.py` (everything IMG-04 and IMG-06 share). Shared ANALYSIS
+  machinery: `modules/analysis_common.py` (data states, saturation check,
+  `verdict_with_noise`, `compare_with_expected`) and `modules/characterization.py`
+  (characterization data products).
 
 Data flow and conventions:
 - `config/config_file_common_observing_params.yaml`: observing parameters common to all
@@ -108,6 +114,29 @@ Data flow and conventions:
   results (plots, FITS) in `results/IMG_OPT_<NN>_<test name>_analysis_results/` (e.g.
   `results/IMG_OPT_06_out_of_field_analysis_results/`); for the shared stray-light
   stages the results directory comes from the result object's `results_dir`.
+- Characterization data products (`modules/characterization.py`): what a test measured
+  about the instrument, not just pass/fail, in one uniform, self-describing format.
+  Per run, `results/<...>_analysis_results/characterization_<TEST-ID>_<run>.fits`:
+  - header-only primary with the same keywords for every test (`PRODCATG`
+    = CHARACTERIZATION, `PRODVER`, `TEST_ID`, `RUN`, `CASE`, `DATE-ANA`, `SIMVER`,
+    `INFILEn`, `VREQn`/`VERDICTn` per requirement), test-specific cards, COMMENT cards
+    describing the product, and each scalar repeated as a `HIERARCH QC <NAME>` keyword
+    (as ESO pipeline QC parameters);
+  - `CHARACTERIZATION` binary table, the same columns for every test: `quantity`,
+    `value`, `sigma`, `unit`, `req_id`, `limit`, `verdict`, `description` (one row per
+    scalar; requirement columns empty for characterization-only quantities);
+  - test-specific extensions (e.g. LSS-OPT-10's `LINES`, per line fit, and `SPECTRUM`),
+    built with `table_hdu` (units as `TUNITn`, a description per column as `TCOMMn`)
+    or `image_hdu` (`BUNIT`), each with COMMENT cards saying what it is.
+  `write_characterization` also writes a README `.md` of the same name, generated from
+  the FITS metadata only (`write_readme`; never edit it by hand). Read back with
+  `read_summary` (quantity -> value, sigma, unit, ...). To add one to a test: a
+  `characterization_product(result)` stage in its backbone (decorated, in the test's
+  cluster, after its checks) that builds `characterization.quantity(...)` rows and
+  extensions and calls `write_characterization`; called from the ANALYSIS loop; add
+  the stage's name to the `depends_on` of `write_characterization_product` (shared
+  cluster `CLUSTER_CHAR`) so the flowchart links it; test it as in
+  `tests/test_characterization.py`.
 - Results are carried through the pipeline as dataclasses mutated by each stage, e.g.
   `StrayLightResult` in `stray_light_common.py`, subclassed by `OutOfFieldResult` in
   `backbone_img_opt_06_out_of_field.py`; IMG-03 uses `PsfGrid` -> `StrehlRunResult`.
@@ -137,7 +166,8 @@ stage name, or rendering the flow diagram fails. Each SIM's `main()` is the stag
 `generate_<test>_sim` that the backbones depend on, and depends on that SIM's
 per-requirement stages. A stage belongs to one cluster, so stages used by several tests
 go in a shared cluster (e.g. `CLUSTER_STRAY_SHARED` in `stray_light_common.py`) with
-`depends_on` on each test's SIM stage. Cluster labels become Graphviz subgraph names,
+`depends_on` on each test's SIM stage (or, for `CLUSTER_CHAR`'s
+`write_characterization_product`, on each test's `*_characterization` stage). Cluster labels become Graphviz subgraph names,
 so avoid `/` in them.
 
 ### External Core Context (Read-Only)

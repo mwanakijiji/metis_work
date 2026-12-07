@@ -3,12 +3,14 @@
 # config_file_IMG_RAD_07_phot_performance_SIM.yaml.
 # Files: data/IMG_RAD_08_point_vs_extended_slope_simmed_data/
 #   IMG_RAD_08_<requirement>_<filter>_point.fits and
-#   IMG_RAD_08_<requirement>_<filter>_<case>_<source>.fits
+#   IMG_RAD_08_<requirement>_<filter>_<case>_flat.fits (case: reference, pass, fail)
 #
 # LM: per filter of the spectral segment (the SED slope is measured from the fluxes in
-# all of them), point source = WCU pinhole; extended source = HL Tau image (or an
-# elliptical disk) with the pinhole's spectrum, tilted per pass/fail case, observed
-# through the same WCU train with the black-body aperture closed.
+# all of them), point source = WCU pinhole; extended source = the WCU flat field (FP
+# mask open; same intrinsic spectrum, the WCU black body), through a second optical
+# train with the same filter, ND filter and DIT, its BB aperture reduced (grey) so the
+# flat stays below saturation; per pass/fail case its signal is multiplied by the
+# filter's tilt factor (lambda_c / ref_wave)**(slope_rel_diff x alpha).
 # N: focal- and pupil-plane masks TBD (null), not simulated.
 
 # LM set-up shared by the filters of the segment
@@ -59,35 +61,22 @@ requirements:
         unit: "|slope_extended / slope_point - 1|, slopes averaged over the segment"
     # spectral segment: SED slope = mean d ln f_nu / d ln lambda over
     # [wave_min_um, wave_max_um] (central wavelengths of short-L and Br_alpha); the
-    # extended source's flux density is fixed at ref_wave_um (Lp) for all filters
+    # tilt factor is 1 at ref_wave_um (Lp)
     segment:
       wave_min_um: 3.29
       wave_max_um: 4.06
       ref_wave_um: 3.82
-    # injected: the extended source's spectrum is the pinhole's tilted by
-    # (lambda / ref_wave)**(slope_rel_diff x alpha), alpha = the pinhole's segment
-    # slope (~1.05), so |slope_extended / slope_point - 1| = slope_rel_diff. 'fail'
-    # changes the extended/point flux ratio by ~2.2% across the segment, 'pass' ~0.2%
+    # injected: the flat's signal in each filter times (lambda_c / ref_wave)**delta,
+    # delta = slope_rel_diff x alpha, alpha = the WCU black body's segment slope
+    # (~1.05), so the slope of ln(flux) vs. ln(lambda_c) differs from the pinhole's by
+    # delta: |slope_extended / slope_point - 1| = slope_rel_diff. 'fail' changes the
+    # extended/point flux ratio by ~2.2% across the segment, 'pass' ~0.2%
     cases:
       pass: {inject: {slope_rel_diff: 0.01}}
       fail: {inject: {slope_rel_diff: 0.10}}
-    extended_source:
-      # HL Tau (ALMA image, IRDB IMG_L_N-examples notebook), BUNIT Jy/pixel; looked
-      # for in download_dir (relative to the project root), else downloaded there with
-      # sim.download_example_data, else the ellipse below is used
-      hltau_file: HL_Tau_prep_for_Scopesim.fits
-      download_dir: data/example_data/
-      # spectrum: the pinhole's (WCU black-body emission at aperture 1), so both sources
-      # have the same intrinsic slope. total_flux_jy: total flux density (Jy) at the
-      # filter's central wavelength (monochromatic_observing_filters_lm) the source is
-      # scaled to (null: HL Tau as is, 4.8 mJy, far below the noise of one 0.04 s DIT
-      # through ND_OD2). PLACEHOLDER
-      total_flux_jy: 100.0
-      # fallback: elliptical disk, exponential brightness, truncated at the ellipse
-      ellipse:
-        semimajor_arcsec: 0.6
-        axis_ratio: 0.68 # b/a; ~cos(47 deg), HL Tau's inclination
-        pa_deg: 138.0 # position angle of the major axis, east of north
-        scale_length_arcsec: 0.3
-        pixel_scale_arcsec: 0.005
-        npix: 512
+    # extended source: the WCU flat (FP mask open), BB aperture set so the raw flat
+    # peaks at target_frac x saturation (it is ~20x brighter per pixel than the
+    # pinhole's peak at the same ND filter and DIT)
+    flat:
+      fp_mask: open
+      target_frac: 0.5

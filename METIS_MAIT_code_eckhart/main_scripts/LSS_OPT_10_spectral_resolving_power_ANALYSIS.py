@@ -33,8 +33,10 @@ Inputs: data/LSS_OPT_10_spectral_resolving_power_simmed_data/
 LSS_OPT_10_METIS-1222_<band>_<case>.fits, listed in
 config/config_file_LSS_OPT_10_resolving_power_data_states.yaml; parameters and limits
 in config/config_file_LSS_OPT_10_resolving_power_observing.yaml. Plots go to
-results/LSS_OPT_10_spectral_resolving_power_analysis_results/; verdicts per run and a
-summary table to the log.
+results/LSS_OPT_10_spectral_resolving_power_analysis_results/, with per run a
+characterization data product (characterization_LSS-OPT-10_<run>.fits and its
+generated README .md: R summary, per-line fits, slit spectrum;
+modules/characterization.py); verdicts per run and a summary table to the log.
 """
 
 import datetime
@@ -91,6 +93,8 @@ def main():
         # R >= 200 at every line (METIS-1222)
         result = res.metis_1222_check(result)
         res.plot_run(result)
+        # characterization data product (FITS + generated README)
+        res.characterization_product(result)
 
         # outcome of the run
         results.append(res.log_test_outcome(result))
