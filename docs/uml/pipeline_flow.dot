@@ -169,15 +169,6 @@ digraph pipeline {
     generate_background_systematics_sim;
   }
 
-  subgraph cluster_characterization_data_products_shared {
-    label="Characterization data products (shared)";
-    labeljust=l;
-    style="dashed";
-    color="#dbdb8d";
-    write_characterization_product;
-    write_characterization_readme;
-  }
-
   subgraph cluster_lss_opt_09_wavelength_calibration {
     label="LSS-OPT-09 Wavelength calibration";
     labeljust=l;
@@ -201,7 +192,6 @@ digraph pipeline {
     generate_lss_opt_10_sim;
     lss_opt_10_measure_lines;
     lss_opt_10_metis_1222_check;
-    lss_opt_10_characterization;
     lss_opt_10_fyi_plots;
     lss_opt_10_log_test_outcome;
   }
@@ -306,7 +296,6 @@ digraph pipeline {
   lss_opt_09_log_test_outcome [label="LSS-OPT-09 pass/fail"];
   lss_opt_10_measure_lines [label="Laser line FWHM per slit\nsegment -> R"];
   lss_opt_10_metis_1222_check [label="METIS-1222: R >= 200 at\nevery line"];
-  lss_opt_10_characterization [label="Characterization\nproduct: R summary, per-\nline fits, slit spectrum"];
   lss_opt_10_fyi_plots [label="FYI plots", style="rounded,dashed,filled"];
   lss_opt_10_log_test_outcome [label="LSS-OPT-10 pass/fail"];
   lss_rad_12_measure_filter_ratio [label="Filter / *_spec ratio\nvs. lab curves (long\nslit)"];
@@ -315,8 +304,6 @@ digraph pipeline {
   lss_rad_12_metis_2595_check [label="METIS-2595: photometry\nacross the FoV (1%)"];
   lss_rad_12_fyi_plots [label="FYI plots", style="rounded,dashed,filled"];
   lss_rad_12_log_test_outcome [label="LSS-RAD-12 pass/fail"];
-  write_characterization_product [label="Characterization FITS\nproduct (uniform summary\n+ test extensions)"];
-  write_characterization_readme [label="README (.md) generated\nfrom the product's FITS\nmetadata"];
   populate_result_obj_info [label="Populate result object"];
   centroid_2passes_oversample [label="Centroid PSFs"];
   stray_light_mask_real [label="Mask the real PSF"];
@@ -394,7 +381,7 @@ digraph pipeline {
   lss_opt_09_apply_solution -> lss_opt_10_metis_1222_check [style=invis];
   lss_opt_10_metis_1222_check -> lss_rad_12_filter_ratio_check [style=invis];
   lss_rad_12_filter_ratio_check -> lss_rad_12_metis_3849_check [style=invis];
-  { rank=same; img_01_test_outcome; img_02_test_outcome; collect_strehls; stray_light_mask_real; img_opt_05_fyi_plots; img_opt_05_log_test_outcome; rad_08_slope_stability_check; lss_opt_09_metis_1360_check; lss_opt_10_characterization; lss_opt_10_fyi_plots; lss_opt_10_log_test_outcome; lss_rad_12_fyi_plots; lss_rad_12_log_test_outcome; }
+  { rank=same; img_01_test_outcome; img_02_test_outcome; collect_strehls; stray_light_mask_real; img_opt_05_fyi_plots; img_opt_05_log_test_outcome; rad_08_slope_stability_check; lss_opt_09_metis_1360_check; lss_opt_10_fyi_plots; lss_opt_10_log_test_outcome; lss_rad_12_fyi_plots; lss_rad_12_log_test_outcome; }
   img_01_test_outcome -> img_02_test_outcome [style=invis];
   img_02_test_outcome -> collect_strehls [style=invis];
   collect_strehls -> stray_light_mask_real [style=invis];
@@ -402,12 +389,11 @@ digraph pipeline {
   img_opt_05_fyi_plots -> img_opt_05_log_test_outcome [style=invis];
   img_opt_05_log_test_outcome -> rad_08_slope_stability_check [style=invis];
   rad_08_slope_stability_check -> lss_opt_09_metis_1360_check [style=invis];
-  lss_opt_09_metis_1360_check -> lss_opt_10_characterization [style=invis];
-  lss_opt_10_characterization -> lss_opt_10_fyi_plots [style=invis];
+  lss_opt_09_metis_1360_check -> lss_opt_10_fyi_plots [style=invis];
   lss_opt_10_fyi_plots -> lss_opt_10_log_test_outcome [style=invis];
   lss_opt_10_log_test_outcome -> lss_rad_12_fyi_plots [style=invis];
   lss_rad_12_fyi_plots -> lss_rad_12_log_test_outcome [style=invis];
-  { rank=same; img_03_metis_1408_1409_check; img_03_metis_2864_check; img_03_metis_3503_check; plot_strehl_fov; metis_5838_attenuation; stray_light_segmentation; stray_light_segmentation_combined; rad_08_fyi_plots; rad_08_log_test_outcome; write_characterization_product; lss_opt_09_fyi_plots; lss_opt_09_log_test_outcome; }
+  { rank=same; img_03_metis_1408_1409_check; img_03_metis_2864_check; img_03_metis_3503_check; plot_strehl_fov; metis_5838_attenuation; stray_light_segmentation; stray_light_segmentation_combined; rad_08_fyi_plots; rad_08_log_test_outcome; lss_opt_09_fyi_plots; lss_opt_09_log_test_outcome; }
   img_03_metis_1408_1409_check -> img_03_metis_2864_check [style=invis];
   img_03_metis_2864_check -> img_03_metis_3503_check [style=invis];
   img_03_metis_3503_check -> plot_strehl_fov [style=invis];
@@ -416,13 +402,11 @@ digraph pipeline {
   stray_light_segmentation -> stray_light_segmentation_combined [style=invis];
   stray_light_segmentation_combined -> rad_08_fyi_plots [style=invis];
   rad_08_fyi_plots -> rad_08_log_test_outcome [style=invis];
-  rad_08_log_test_outcome -> write_characterization_product [style=invis];
-  write_characterization_product -> lss_opt_09_fyi_plots [style=invis];
+  rad_08_log_test_outcome -> lss_opt_09_fyi_plots [style=invis];
   lss_opt_09_fyi_plots -> lss_opt_09_log_test_outcome [style=invis];
-  { rank=same; img_03_test_outcome; metis_9522_check; stray_light_brightness_spectrum; write_characterization_readme; }
+  { rank=same; img_03_test_outcome; metis_9522_check; stray_light_brightness_spectrum; }
   img_03_test_outcome -> metis_9522_check [style=invis];
   metis_9522_check -> stray_light_brightness_spectrum [style=invis];
-  stray_light_brightness_spectrum -> write_characterization_readme [style=invis];
   { rank=same; img_06_fyi_plots; img_06_test_outcome; img_04_fyi_plots; img_04_metis_1189_1429_check; img_04_metis_9522_check; }
   img_06_fyi_plots -> img_06_test_outcome [style=invis];
   img_06_test_outcome -> img_04_fyi_plots [style=invis];
@@ -514,7 +498,6 @@ digraph pipeline {
   lss_opt_09_metis_1360_check -> lss_opt_09_log_test_outcome [weight=10];
   generate_lss_opt_10_sim -> lss_opt_10_measure_lines [weight=10];
   lss_opt_10_measure_lines -> lss_opt_10_metis_1222_check [weight=10];
-  lss_opt_10_metis_1222_check -> lss_opt_10_characterization [weight=10];
   lss_opt_10_metis_1222_check -> lss_opt_10_fyi_plots [weight=10];
   lss_opt_10_metis_1222_check -> lss_opt_10_log_test_outcome [weight=10];
   generate_lss_rad_12_sim -> lss_rad_12_measure_filter_ratio [weight=10];
@@ -526,8 +509,6 @@ digraph pipeline {
   lss_rad_12_filter_ratio_check -> lss_rad_12_log_test_outcome [weight=10];
   lss_rad_12_metis_3849_check -> lss_rad_12_log_test_outcome [weight=10];
   lss_rad_12_metis_2595_check -> lss_rad_12_log_test_outcome [weight=10];
-  lss_opt_10_characterization -> write_characterization_product [color="#999999", constraint=false];
-  write_characterization_product -> write_characterization_readme [weight=10];
   generate_stray_light_sim -> populate_result_obj_info [color="#999999", constraint=false];
   generate_out_of_field_sim -> populate_result_obj_info [color="#999999", constraint=false];
   populate_result_obj_info -> centroid_2passes_oversample [weight=10];

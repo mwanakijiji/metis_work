@@ -21,6 +21,7 @@ digraph dataflow {
   backbone_img_03_psf_quality_metis_2864_check [label="metis_2864_check", tooltip="Decide METIS-2864 (minimum Strehl of the WCU+CFO+IMG-LM optical path > 80% at\n3.3 um over the entire FOV): the same Strehl criterion as metis_1408_1409_check,\nfor LM data only; N/A for N-band data.\n\nINPUTS:\n- run_result (StrehlRunResult): from collect_strehls\n- criterion_key (str): Strehl estimator used for pass/fail\n- strehl_min (float): minimum Strehl ratio\n\nOUTPUTS:\n- run_result (StrehlRunResult), with verdicts['METIS-2864'] set"];
   backbone_img_03_psf_quality_metis_3503_check [label="metis_3503_check", tooltip="Decide METIS-3503 (the shape of the instrument PSF can be characterised across the\nentire FoV using the WCU): PASS if every PSF in the grid was analysed and has a\nfinite Strehl estimate (criterion_key); FAIL if any analysed PSF has a non-finite\none; INCONCLUSIVE if only a subset of the grid was analysed; NOT EVALUATED if\ncriterion_key is missing for some PSF.\n\nINPUTS:\n- run_result (StrehlRunResult): from collect_strehls\n- criterion_key (str): Strehl estimator whose fit must have succeeded\n\nOUTPUTS:\n- run_result (StrehlRunResult), with verdicts['METIS-3503'] set"];
   backbone_img_03_psf_quality_log_test_outcome [label="log_test_outcome", tooltip="Log the outcome of each IMG-OPT-03 requirement (as decided by\nmetis_1408_1409_check, metis_2864_check and metis_3503_check) and of the whole\ntest: PASS if all applicable requirements pass; FAIL if any fails; else\nINCONCLUSIVE.\n\nINPUTS:\n- run_result (StrehlRunResult): with verdicts set by the requirement checks\n\nOUTPUTS:\n- run_result (StrehlRunResult), with verdict_overall set"];
+  backbone_img_03_psf_quality_characterization_product [label="characterization_product", tooltip="The run's characterization data product (modules/characterization.py): Strehl\nstatistics over the FoV (summary) and per PSF its centroid, FWHM and every Strehl\nestimate computed (PSFS).\n\nINPUTS:\n- run_result (StrehlRunResult): with the verdicts set\n- results_write_dir (str): the test's results directory\n- criterion_key (str or None): Strehl estimator of the verdicts (default\n  STREHL_CRITERION_KEY)\n\nOUTPUTS:\n- str: the written FITS file"];
   subgraph cluster_PsfGrid {
     label="PsfGrid (backbone_img_03_psf_quality)";
     style=filled; fillcolor="#d9eed9"; color="#999999";
@@ -98,6 +99,11 @@ digraph dataflow {
   f_grid_data_original -> backbone_img_03_psf_quality_cutout_psf [color="#888888", style=dashed];
   f_strehl_updates -> backbone_img_03_psf_quality_collect_strehls [color="#888888", style=dashed];
   f_coords_centroided_1st_pass_all_native -> backbone_img_03_psf_quality_collect_strehls [color="#888888", style=dashed];
+  f_coord_x_normsamp -> backbone_img_03_psf_quality_collect_strehls [color="#888888", style=dashed];
+  f_coord_y_normsamp -> backbone_img_03_psf_quality_collect_strehls [color="#888888", style=dashed];
+  f_fwhm_x_normsamp -> backbone_img_03_psf_quality_collect_strehls [color="#888888", style=dashed];
+  f_fwhm_y_normsamp -> backbone_img_03_psf_quality_collect_strehls [color="#888888", style=dashed];
+  f_gaussian_based_strehl -> backbone_img_03_psf_quality_collect_strehls [color="#888888", style=dashed];
   f_file_name_abs -> backbone_img_03_psf_quality_collect_strehls [color="#888888", style=dashed];
   f_filter_name -> backbone_img_03_psf_quality_collect_strehls [color="#888888", style=dashed];
   f_fp_mask -> backbone_img_03_psf_quality_collect_strehls [color="#888888", style=dashed];
@@ -130,4 +136,13 @@ digraph dataflow {
   f_num_psfs_processed -> backbone_img_03_psf_quality_log_test_outcome [color="#888888", style=dashed];
   f_total_psfs -> backbone_img_03_psf_quality_log_test_outcome [color="#888888", style=dashed];
   f_verdicts -> backbone_img_03_psf_quality_log_test_outcome [color="#888888", style=dashed];
+  f_strehl_results_all -> backbone_img_03_psf_quality_characterization_product [color="#888888", style=dashed];
+  f_verdicts -> backbone_img_03_psf_quality_characterization_product [color="#888888", style=dashed];
+  f_num_psfs_processed -> backbone_img_03_psf_quality_characterization_product [color="#888888", style=dashed];
+  f_total_psfs -> backbone_img_03_psf_quality_characterization_product [color="#888888", style=dashed];
+  f_file_name_abs -> backbone_img_03_psf_quality_characterization_product [color="#888888", style=dashed];
+  f_filter_name -> backbone_img_03_psf_quality_characterization_product [color="#888888", style=dashed];
+  f_fp_mask -> backbone_img_03_psf_quality_characterization_product [color="#888888", style=dashed];
+  f_pp_mask -> backbone_img_03_psf_quality_characterization_product [color="#888888", style=dashed];
+  f_band -> backbone_img_03_psf_quality_characterization_product [color="#888888", style=dashed];
 }

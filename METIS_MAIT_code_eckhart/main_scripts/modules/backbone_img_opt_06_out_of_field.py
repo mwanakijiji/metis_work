@@ -14,12 +14,14 @@ from pathlib import Path
 
 import matplotlib.pyplot as plt
 import numpy as np
+from astropy.io import fits
 from pipeline_registry import (  # pylint: disable=import-error
     CLUSTER_OOF,
     COLOR_OOF,
     pipeline_stage,
 )
 
+from . import characterization
 from . import stray_light_common as slc
 
 # where IMG-OPT-06 analysis plots are written
@@ -537,3 +539,105 @@ def log_test_outcome(result_obj):
         logging.info("--------------------------------------------------")
 
     return result_obj
+
+
+@pipeline_stage(
+    name="img_06_characterization",
+    depends_on=("img_06_test_outcome",),
+    cluster=CLUSTER_OOF,
+    cluster_color=COLOR_OOF,
+    label="Characterization product (attenuation, stray light regions)",
+)
+def characterization_product(result_obj):
+    """
+    The run's characterization data product (modules/characterization.py): the
+    out-of-field attenuation (METIS-5838) and the stray light regions' worst case
+    vs. METIS-9522 (summary), the regions (REGIONS) and their label map
+    (SEGMENT_MAP) (stray_light_common.characterization_parts).
+
+    INPUTS:
+    - result_obj (OutOfFieldResult): with the verdicts set (log_test_outcome)
+
+    OUTPUTS:
+    - str: the written FITS file
+    """
+    quantities, hdus, cards = slc.characterization_parts(result_obj)
+    q = characterization.quantity
+    lower = bool(result_obj.attenuation_is_lower_limit)
+    quantities += [
+        q(
+            "attenuation",
+            result_obj.attenuation_measured,
+            "PSF peak / max of the smoothed out-of-field stray light map"
+            + (" (a lower limit: no significant detection)" if lower else ""),
+            req_id="METIS-5838",
+            limit=(
+                f">= {result_obj.attenuation_req:.3g}"
+                if result_obj.attenuation_req
+                else ""
+            ),
+            verdict=result_obj.verdict_metis_5838 or "",
+        ),
+        q(
+            "stray_peak",
+            result_obj.stray_peak_irradiance,
+            "max of the smoothed stray light map (outside the PSF mask)",
+            unit="adu",
+        ),
+        q(
+            "stray_mean",
+            result_obj.stray_mean_irradiance,
+            "mean of the stray light map",
+            unit="adu",
+        ),
+        q(
+            "stray_noise",
+            result_obj.stray_irradiance_noise,
+            "1-sigma noise of the smoothed map (from the null frame)",
+            unit="adu",
+        ),
+        q(
+            "detection_threshold",
+            result_obj.detection_threshold,
+            "detection threshold (n_sigma x stray_noise)",
+            unit="adu",
+        ),
+    ]
+    regions = result_obj.regions or []
+    quantities.append(
+        q(
+            "max_flux_over_limit_9522",
+            max(
+                (
+                    r.total_flux / r.metis_9522_limit
+                    for r in regions
+                    if r.metis_9522_limit
+                ),
+                default=0.0,
+            ),
+            "max over the regions of total flux / its METIS-9522 limit (3-sigma of "
+            "the noise of a sum over the same area; 0: no region)",
+            req_id="METIS-9522",
+            limit="< 1",
+            verdict=(
+                ""
+                if result_obj.pass_metis_9522 is None
+                else ("PASS" if result_obj.pass_metis_9522 else "FAIL")
+            ),
+        )
+    )
+    return characterization.write_characterization(
+        slc.results_dir_of(result_obj),
+        "IMG-OPT-06",
+        slc.fits_stem_of(result_obj),
+        quantities,
+        sim_header=fits.getheader(result_obj.file_absname, 0),
+        input_files=(result_obj.file_absname,),
+        extra_hdus=hdus,
+        cards=cards + (("ATT_LOW", lower, "attenuation is a lower limit"),),
+        comments=(
+            "IMG-OPT-06 out-of-field stray light: attenuation of the light scattered "
+            "in from a source outside the FoV (METIS-5838), and artefacts / ghosts "
+            "vs. the background noise for their area (METIS-9522).",
+        ),
+    )

@@ -1,0 +1,30 @@
+# IMG-RAD-08 point vs. extended slope: analysis parameters and limits
+# (merged on top of config_file_common_observing_params.yaml by load_observing_config;
+# used by IMG_RAD_08_point_vs_extended_slope_ANALYSIS.py and
+# modules/backbone_img_rad_08_point.py)
+
+img_rad_08:
+  # pinhole aperture photometry (pixels): aperture radius, background annulus. The
+  # aperture's flux loss is chromatic (encircled energy at r = 30 px: short-L 0.962,
+  # Lp 0.967, Br_alpha 0.965 of that at r = 120 px), so the point source's flux is
+  # divided by the fraction the same photometry recovers on the ScopeSim PSF kernel
+  r_ap_px: 30
+  r_in_px: 90
+  r_out_px: 120
+  # size of the box around the FOV centre searched for the pinhole (px)
+  center_box_px: 200
+  # directories searched for the PSF kernel PSF_<PSF_KERN card>.fits (first hit)
+  psf_dirs:
+    - ~/.astar/scopesim/psfs/METIS_psfs/
+    - irdb/METIS/
+  # LM detector gain (e/ADU; H2RG fast mode, wcu_img_lm default): photon noise of the
+  # pinhole flux
+  gain_e_per_adu: 4.0
+  # noise-aware verdicts: PASS / FAIL only if beyond n_sigma of the limit
+  n_sigma: 3
+  # raw readouts are checked against this fraction of saturation (SAT_ADU card)
+  saturation_frac: 0.8
+  limits:
+    SLOPE-STABILITY:
+      # |slope_extended / slope_point - 1|, slopes averaged over the segment
+      slope_rel_diff: 0.03

@@ -16,7 +16,10 @@ Layout (rankdir=LR, so a rank is a column):
   (e.g. into and out of shared machinery) they are grey and do not constrain the
   layout;
 - boxes: stubs (planned) are dashed and grey; FYI outputs not needed for the
-  pass/fail (fyi, e.g. FYI plots) have a dashed outline.
+  pass/fail (fyi, e.g. FYI plots) have a dashed outline;
+- hidden: the shared characterization-product cluster (``CLUSTER_CHAR``) and the
+  per-test stages that only feed it (each test's ``*_characterization`` stage), which
+  would otherwise add a long row of cross-test arrows to every test.
 """
 
 from __future__ import annotations
@@ -27,7 +30,13 @@ import sys
 import textwrap
 from pathlib import Path
 
-from pipeline_stages import CLUSTERS, EDGES, FYI_STAGES, NODES, PLANNED_STAGES
+from pipeline_stages import CLUSTERS as ALL_CLUSTERS
+from pipeline_stages import EDGES as ALL_EDGES
+from pipeline_stages import FYI_STAGES, PLANNED_STAGES
+from pipeline_stages import NODES as ALL_NODES
+
+# after pipeline_stages, which puts METIS_MAIT_code_eckhart/misc on sys.path
+from pipeline_registry import CLUSTER_CHAR  # noqa: E402 pylint: disable=C0411
 
 HERE = Path(__file__).resolve().parent
 
@@ -38,6 +47,38 @@ _TEST_NUMBER = re.compile(r"^IMG-(?:OPT|RAD)-(\d+)\b")
 # pairs of test numbers whose rows are swapped after sorting (by hand: Graphviz does
 # not stack the rows strictly in list order, so this is tuned to how the chart renders)
 ROW_SWAPS = ((4, 6),)
+# cluster labels whose stages are left out of the chart
+HIDDEN_CLUSTER_LABELS = (CLUSTER_CHAR,)
+
+
+def _hidden_nodes() -> set[str]:
+    """
+    Stages left out: those of the hidden clusters, plus the stages whose outgoing
+    edges all lead into those (each test's characterization stage). Only one step
+    back, so that e.g. a test's outcome stage stays, as the end of its row.
+    """
+    hidden = {
+        node_id
+        for meta in ALL_CLUSTERS.values()
+        if meta["label"] in HIDDEN_CLUSTER_LABELS
+        for node_id in meta["nodes"]
+    }
+    children: dict[str, set[str]] = {}
+    for src, dst in ALL_EDGES:
+        children.setdefault(src, set()).add(dst)
+    return hidden | {
+        node_id for node_id, dsts in children.items() if dsts and dsts <= hidden
+    }
+
+
+_HIDDEN = _hidden_nodes()
+NODES = {n: label for n, label in ALL_NODES.items() if n not in _HIDDEN}
+EDGES = [(s, d) for s, d in ALL_EDGES if s not in _HIDDEN and d not in _HIDDEN]
+CLUSTERS = {
+    cluster_id: {**meta, "nodes": [n for n in meta["nodes"] if n not in _HIDDEN]}
+    for cluster_id, meta in ALL_CLUSTERS.items()
+    if any(n not in _HIDDEN for n in meta["nodes"])
+}
 
 
 def _wrap(label: str) -> str:

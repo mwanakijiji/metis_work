@@ -15,6 +15,7 @@ from pipeline_registry import (
 )
 from skimage.measure import block_reduce
 
+from . import characterization
 from .helpers import fit_psf_gaussian_from_native_array
 from .psf_grid_prep import load_grid_data_from_fits, oversample_1st_pass_centroid
 from .tbd_warnings import add_tbd_banner
@@ -260,6 +261,46 @@ def fyi_plot_fov(  # pylint: disable=too-many-arguments
     return file_name
 
 
+def fov_from_centroids(centroid_results_all, run_state):
+    """
+    The effective FoV from the 4 dithers' centroids: the distances between
+    consecutive corner PSFs (0-1, 1-2, 2-3, 3-0) [pix], the effective pixel scale
+    (the known offset distances_corner_psfs_arcsec / distance), and the FoV per side
+    (pixel scale x illuminated pixels), averaged over the 4 sides.
+
+    OUTPUTS:
+    - dict: distances_pix, pixel_scale_arcsec, fov_per_side_x / _y (arrays, one per
+      side), fov_x_arcsec, fov_y_arcsec (means), fov_x_sigma_arcsec,
+      fov_y_sigma_arcsec (std over the sides)
+    """
+    n_dith = len(centroid_results_all)
+    distances = []
+    for i in range(n_dith):
+        c_0 = centroid_results_all[f"dither_{i:02d}"]
+        c_1 = centroid_results_all[f"dither_{(i + 1) % 4:02d}"]
+        distances.append(
+            np.hypot(
+                c_0["x_center_pix_native"] - c_1["x_center_pix_native"],
+                c_0["y_center_pix_native"] - c_1["y_center_pix_native"],
+            )
+        )
+    distances = np.array(distances)
+    # given a known offset in arcseconds between the PSFs, the effective pixel scale
+    pixel_scale = run_state.get("distances_corner_psfs_arcsec", 0) / distances
+    fov_x = pixel_scale * run_state.get("illuminated_pixels_x", 0)
+    fov_y = pixel_scale * run_state.get("illuminated_pixels_y", 0)
+    return {
+        "distances_pix": distances,
+        "pixel_scale_arcsec": pixel_scale,
+        "fov_per_side_x": fov_x,
+        "fov_per_side_y": fov_y,
+        "fov_x_arcsec": float(np.mean(fov_x)),
+        "fov_y_arcsec": float(np.mean(fov_y)),
+        "fov_x_sigma_arcsec": float(np.std(fov_x)),
+        "fov_y_sigma_arcsec": float(np.std(fov_y)),
+    }
+
+
 @pipeline_stage(
     name="fov_calc",
     depends_on=("generate_fov_sim",),
@@ -398,42 +439,12 @@ def fov_calc(  # pylint: disable=too-many-locals,too-many-statements
             "angle_theta_deg": gaussian_fit_outputs["angle_theta_deg"],
         }
 
-    # measure distances in pixel space between the corners of the grid (i.e., PSFs in
-    # frame 0 and 1; 1 and 2; 2 and 3; 3 and 0)
-    distances_corner_psfs_pixel = []
-
-    for i in range(len(centroid_results_all)):
-        key_0 = f"dither_{i:02d}"
-        key_1 = f"dither_{(i + 1) % 4:02d}"
-        distances_corner_psfs_pixel.append(
-            np.sqrt(
-                (
-                    centroid_results_all[key_0]["x_center_pix_native"]
-                    - centroid_results_all[key_1]["x_center_pix_native"]
-                )
-                ** 2
-                + (
-                    centroid_results_all[key_0]["y_center_pix_native"]
-                    - centroid_results_all[key_1]["y_center_pix_native"]
-                )
-                ** 2
-            )
-        )
-    distances_corner_psfs_pixel = np.array(distances_corner_psfs_pixel)
-
-    # given a known offset in arcseconds between the PSFs, what is the effective pixel
-    # scale?
-    distances_corner_psfs_arcsec = run_state.get("distances_corner_psfs_arcsec", 0)
-    effective_pixel_scale = distances_corner_psfs_arcsec / distances_corner_psfs_pixel
-
-    illuminated_pixels_x = run_state.get("illuminated_pixels_x", 0)
-    illuminated_pixels_y = run_state.get("illuminated_pixels_y", 0)
-    fov_per_side_x = effective_pixel_scale * illuminated_pixels_x
-    fov_per_side_y = effective_pixel_scale * illuminated_pixels_y
-    effective_fov_x_arcsec = np.mean(fov_per_side_x)
-    effective_fov_y_arcsec = np.mean(fov_per_side_y)
-    effective_fov_x_sigma_arcsec = np.std(fov_per_side_x)
-    effective_fov_y_sigma_arcsec = np.std(fov_per_side_y)
+    fov = fov_from_centroids(centroid_results_all, run_state)
+    fov_per_side_x, fov_per_side_y = fov["fov_per_side_x"], fov["fov_per_side_y"]
+    effective_fov_x_arcsec = fov["fov_x_arcsec"]
+    effective_fov_y_arcsec = fov["fov_y_arcsec"]
+    effective_fov_x_sigma_arcsec = fov["fov_x_sigma_arcsec"]
+    effective_fov_y_sigma_arcsec = fov["fov_y_sigma_arcsec"]
 
     # convert distances in pixel space to arcseconds
     # distances_corner_psfs_arcsec = distances_corner_psfs_pixel * pixel_scale
@@ -545,6 +556,151 @@ def metis_1095_fov_check(effective_fov_x_arcsec, effective_fov_y_arcsec, detecto
         and fov_min < effective_fov_y_arcsec < fov_max
     )
     return ("PASS" if passed else "FAIL"), (fov_min, fov_max)
+
+
+@pipeline_stage(
+    name="img_opt_01_characterization",
+    depends_on=("metis_1095_fov_check",),
+    cluster=CLUSTER_FOV,
+    cluster_color=COLOR_FOV,
+    label="Characterization product (FoV, pixel scale, dither centroids)",
+)
+def characterization_product(
+    run_state, centroid_results_all, verdicts, stem=""
+):  # pylint: disable=too-many-locals
+    """
+    The run's characterization data product (modules/characterization.py): the
+    effective FoV and pixel scale (summary) and the dithers' centroids and PSF fits
+    (DITHERS), from fov_calc's centroids (fov_from_centroids).
+
+    INPUTS:
+    - run_state (dict): as for fov_calc
+    - centroid_results_all (dict): fov_calc's first output
+    - verdicts (dict): fov_calc's second output
+    - stem (str): project root, for relative paths
+
+    OUTPUTS:
+    - str: the written FITS file
+    """
+    fov = fov_from_centroids(centroid_results_all, run_state)
+    detector = run_state.get("detector", "unknown")
+    try:
+        _, (fov_min, fov_max) = metis_1095_fov_check(
+            fov["fov_x_arcsec"], fov["fov_y_arcsec"], detector
+        )
+        limit = f"{fov_min} < FoV < {fov_max}"
+    except ValueError:
+        limit = ""
+    verdict = verdicts.get("METIS-1095", "")
+    q = characterization.quantity
+    quantities = [
+        q(
+            "fov_x",
+            fov["fov_x_arcsec"],
+            "effective FoV along x: pixel scale (from the corner PSFs' known offsets) "
+            "x illuminated pixels, mean over the 4 sides",
+            unit="arcsec",
+            sigma=fov["fov_x_sigma_arcsec"],
+            req_id="METIS-1095",
+            limit=limit,
+            verdict=verdict,
+        ),
+        q(
+            "fov_y",
+            fov["fov_y_arcsec"],
+            "effective FoV along y (as fov_x)",
+            unit="arcsec",
+            sigma=fov["fov_y_sigma_arcsec"],
+            req_id="METIS-1095",
+            limit=limit,
+            verdict=verdict,
+        ),
+        q(
+            "pixel_scale",
+            float(np.mean(fov["pixel_scale_arcsec"])) * 1e3,
+            "effective pixel scale, mean over the 4 sides",
+            unit="mas / pix",
+            sigma=float(np.std(fov["pixel_scale_arcsec"])) * 1e3,
+        ),
+        q("n_dithers", len(centroid_results_all), "dither frames"),
+    ]
+    keys = sorted(centroid_results_all)
+
+    def col(name):
+        return np.array([float(centroid_results_all[k][name]) for k in keys])
+
+    dithers = characterization.table_hdu(
+        "DITHERS",
+        [
+            ("dither", np.arange(len(keys)), "", "dither index"),
+            ("x", col("x_center_pix_native"), "pix", "PSF centroid x (2nd pass)"),
+            ("y", col("y_center_pix_native"), "pix", "PSF centroid y (2nd pass)"),
+            ("x_1st", col("x_1st_pass_pix_native"), "pix", "1st-pass centroid x"),
+            ("y_1st", col("y_1st_pass_pix_native"), "pix", "1st-pass centroid y"),
+            ("fwhm_x", col("fwhm_x_pix_native"), "pix", "Gaussian FWHM along x"),
+            ("fwhm_y", col("fwhm_y_pix_native"), "pix", "Gaussian FWHM along y"),
+            ("theta", col("angle_theta_deg"), "deg", "Gaussian rotation angle"),
+            (
+                "side_distance",
+                fov["distances_pix"],
+                "pix",
+                "distance to the next dither's PSF (side of the corner square)",
+            ),
+            (
+                "side_pixel_scale",
+                fov["pixel_scale_arcsec"] * 1e3,
+                "mas / pix",
+                "known offset / side_distance",
+            ),
+            ("side_fov_x", fov["fov_per_side_x"], "arcsec", "FoV x from this side"),
+            ("side_fov_y", fov["fov_per_side_y"], "arcsec", "FoV y from this side"),
+        ],
+        comments=(
+            "One row per dither (a PSF near a corner of the FoV); the side columns "
+            "are for the side from this dither to the next.",
+        ),
+    )
+    files = [_resolve_path(centroid_results_all[k]["file_name"], stem) for k in keys]
+    header = fits.getheader(files[0], 0) if files else None
+    run_name = "_".join(
+        str(v) for v in (run_state.get("filter_name"), run_state.get("run_label")) if v
+    )
+    return characterization.write_characterization(
+        _resolve_path(run_state.get("results_write_dir", "figs_dump"), stem),
+        "IMG-OPT-01",
+        run_name,
+        quantities,
+        sim_header=header,
+        input_files=files,
+        extra_hdus=(dithers,),
+        cards=(
+            ("FILTER", str(run_state.get("filter_name", "")), "Filter"),
+            ("DETECTOR", str(detector), "Detector arm"),
+            ("FP_MASK", str(run_state.get("fp_mask", "")), "Focal-plane mask"),
+            ("PP_MASK", str(run_state.get("pp_mask", "")), "Pupil mask"),
+            (
+                "CORNDIST",
+                float(run_state.get("distances_corner_psfs_arcsec", 0)),
+                "Known corner PSF offset arcsec",
+            ),
+            (
+                "ILLUM_X",
+                float(run_state.get("illuminated_pixels_x", 0)),
+                "Illum. pix x",
+            ),
+            (
+                "ILLUM_Y",
+                float(run_state.get("illuminated_pixels_y", 0)),
+                "Illum. pix y",
+            ),
+        ),
+        comments=(
+            "IMG-OPT-01 field of view: 4 dithered frames with a PSF near each corner; "
+            "the effective pixel scale from their known offsets, times the "
+            "illuminated pixels, is the FoV. Provisional: the distortion map is TBD.",
+        ),
+        verdicts=verdicts,
+    )
 
 
 @pipeline_stage(

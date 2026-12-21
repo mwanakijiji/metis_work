@@ -13,6 +13,7 @@ digraph dataflow {
   IMG_OPT_05_optomechanical_stability_ANALYSIS_main [label="main", tooltip="Run the IMG-OPT-05 analysis for each data state (one frame sequence each)."];
   backbone_img_opt_05_optomech_stability_measure_positions [label="measure_positions", tooltip="Measure the pupil centre (pupil_centre) of each frame of the run (BCKGD_SUBTED),\none frame at a time, and the frame times (DATE-OBS). Warns if the sequence's span\ndiffers from the run's timescale by more than span_tolerance.\n\nOUTPUTS:\n- StabilityRunResult, with times, centres, centre_sigmas, radii"];
   backbone_img_opt_05_optomech_stability_plot_run [label="plot_run", tooltip="FYI plot in result.results_dir: the measured pupil offsets (mas on sky) vs. time,\nwith their noise, and the injected offsets (SHIFT_X/Y) if there; and the offsets\nin the x-y plane with the limit as a circle.\n\nOUTPUTS:\n- list[str]: written plot files"];
+  backbone_img_opt_05_optomech_stability_characterization_product [label="characterization_product", tooltip="The run's characterization data product (modules/characterization.py): the\nsequence's RMS pupil motion (summary) and per frame its time, pupil centre,\noffset from the mean and radius (FRAMES).\n\nOUTPUTS:\n- str: the written FITS file"];
   backbone_img_opt_05_optomech_stability_log_test_outcome [label="log_test_outcome", tooltip="Log the outcome of the run's requirement (as decided by metis_5422_check) and\ncompare it with the injected truth (EXPECTED).\n\nOUTPUTS:\n- StabilityRunResult, with verdict_overall and consistent set"];
   backbone_img_opt_05_optomech_stability_log_summary [label="log_summary", tooltip="Log a table of all runs (requirement, instrument, timescale, case, RMS, verdict,\nexpected, consistency with the injected truth); METIS-1230 is NOT EVALUATED (no\nSIM data).\n\nOUTPUTS:\n- int: number of runs inconsistent with the injected truth"];
   subgraph cluster_StabilityRunResult {
@@ -74,6 +75,22 @@ digraph dataflow {
   f_run_name -> backbone_img_opt_05_optomech_stability_plot_run [color="#888888", style=dashed];
   f_sigma -> backbone_img_opt_05_optomech_stability_plot_run [color="#888888", style=dashed];
   f_verdicts -> backbone_img_opt_05_optomech_stability_plot_run [color="#888888", style=dashed];
+  f_measured -> backbone_img_opt_05_optomech_stability_characterization_product [color="#888888", style=dashed];
+  f_req_id -> backbone_img_opt_05_optomech_stability_characterization_product [color="#888888", style=dashed];
+  f_sigma -> backbone_img_opt_05_optomech_stability_characterization_product [color="#888888", style=dashed];
+  f_verdicts -> backbone_img_opt_05_optomech_stability_characterization_product [color="#888888", style=dashed];
+  f_limits -> backbone_img_opt_05_optomech_stability_characterization_product [color="#888888", style=dashed];
+  f_file_names -> backbone_img_opt_05_optomech_stability_characterization_product [color="#888888", style=dashed];
+  f_centres -> backbone_img_opt_05_optomech_stability_characterization_product [color="#888888", style=dashed];
+  f_times -> backbone_img_opt_05_optomech_stability_characterization_product [color="#888888", style=dashed];
+  f_centre_sigmas -> backbone_img_opt_05_optomech_stability_characterization_product [color="#888888", style=dashed];
+  f_radii -> backbone_img_opt_05_optomech_stability_characterization_product [color="#888888", style=dashed];
+  f_results_dir -> backbone_img_opt_05_optomech_stability_characterization_product [color="#888888", style=dashed];
+  f_run_name -> backbone_img_opt_05_optomech_stability_characterization_product [color="#888888", style=dashed];
+  f_headers -> backbone_img_opt_05_optomech_stability_characterization_product [color="#888888", style=dashed];
+  f_instrument -> backbone_img_opt_05_optomech_stability_characterization_product [color="#888888", style=dashed];
+  f_timescale_s -> backbone_img_opt_05_optomech_stability_characterization_product [color="#888888", style=dashed];
+  f_pix_scale -> backbone_img_opt_05_optomech_stability_characterization_product [color="#888888", style=dashed];
   backbone_img_opt_05_optomech_stability_log_test_outcome -> f_verdict_overall [color="#1f77b4"];
   backbone_img_opt_05_optomech_stability_log_test_outcome -> f_consistent [color="#1f77b4"];
   f_run_name -> backbone_img_opt_05_optomech_stability_log_test_outcome [color="#888888", style=dashed];

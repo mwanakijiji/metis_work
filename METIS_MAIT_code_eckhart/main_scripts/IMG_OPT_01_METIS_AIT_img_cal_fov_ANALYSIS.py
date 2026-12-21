@@ -2,12 +2,20 @@
 Analysis of simulated images written out by IMG_OPT_01_METIS_AIT_img_cal_fov_SIM.py
 
 !!! TBD MORE DISTORTION INFO FROM DD NEEDED FIRST (warned in the log and on any plots)
+
+Each run also writes a characterization data product, what the run measured
+(characterization_IMG-OPT-01_<run>.fits and its generated README .md, in the results
+directory; modules/characterization.py).
 """
 
 import datetime
 import logging
 
-from modules.backbone_img_opt_01_fov import fov_calc, log_test_outcome
+from modules.backbone_img_opt_01_fov import (
+    characterization_product,
+    fov_calc,
+    log_test_outcome,
+)
 from modules.config_common import load_observing_config
 from modules.helpers import load_config_and_pipe, setup_logging
 from modules.paths import project_root
@@ -77,7 +85,9 @@ def main():
                 / 1000.0
                 * float(state.get("illuminated_pixels_x", 0)),
             )
-        _, verdicts = fov_calc(run_state=state, stem=stem)
+        centroids, verdicts = fov_calc(run_state=state, stem=stem)
+        # characterization data product (FITS + generated README)
+        characterization_product(state, centroids, verdicts, stem)
         log_test_outcome(
             verdicts,
             f"{state.get('filter_name')} {state.get('run_label', '')}".strip(),

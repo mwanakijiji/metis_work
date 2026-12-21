@@ -7,6 +7,8 @@ prepare_psf_grid -> process_one_psf (once per PSF, on cutout_psf) -> collect_str
 metis_2864_check, metis_3503_check -> log_test_outcome
 """
 
+# pylint: disable=too-many-lines
+
 import logging
 import os
 import random
@@ -15,8 +17,10 @@ from typing import Any
 
 import matplotlib.pyplot as plt
 import numpy as np
+from astropy.io import fits
 from pipeline_registry import CLUSTER_PSF, COLOR_PSF, pipeline_stage
 
+from . import characterization
 from .helpers import fit_psf_gaussian_from_native_array, load_config_and_pipe
 from .paths import irdb_dir
 from .psf_grid_prep import (
@@ -576,6 +580,12 @@ def collect_strehls(psf_grid, fit_results):
         coords = psf_grid.coords_centroided_1st_pass_all_native[num_coord]
         strehl_results_this_psf["x_cen_1st_pass_native"] = coords[1]
         strehl_results_this_psf["y_cen_1st_pass_native"] = coords[0]
+        # and the Gaussian fit (2nd pass)
+        strehl_results_this_psf["x_center_native"] = fit_result.coord_x_normsamp
+        strehl_results_this_psf["y_center_native"] = fit_result.coord_y_normsamp
+        strehl_results_this_psf["fwhm_x_native"] = fit_result.fwhm_x_normsamp
+        strehl_results_this_psf["fwhm_y_native"] = fit_result.fwhm_y_normsamp
+        strehl_results_this_psf["strehl_gaussian"] = fit_result.gaussian_based_strehl
         strehl_results_all[f"psf_num_{num_coord:02d}"] = strehl_results_this_psf
 
     # pickle the results (skipped for now)
@@ -914,6 +924,155 @@ def metis_3503_check(run_result, criterion_key=STREHL_CRITERION_KEY):
         criterion_key,
     )
     return run_result
+
+
+# per-PSF columns of the characterization product: key -> (column, unit, description)
+_PSF_COLUMNS = {
+    "x_center_native": ("x", "pix", "centroid x (Gaussian fit, 2nd pass)"),
+    "y_center_native": ("y", "pix", "centroid y (Gaussian fit, 2nd pass)"),
+    "x_cen_1st_pass_native": ("x_1st", "pix", "1st-pass centroid x"),
+    "y_cen_1st_pass_native": ("y_1st", "pix", "1st-pass centroid y"),
+    "fwhm_x_native": ("fwhm_x", "pix", "Gaussian FWHM along x"),
+    "fwhm_y_native": ("fwhm_y", "pix", "Gaussian FWHM along y"),
+    "strehl_gaussian": ("strehl_gaussian", "", "Strehl from the Gaussian fit"),
+    "strehl_airy_max": ("strehl_airy_max", "", "Strehl vs. an Airy PSF, peak ratio"),
+    "strehl_fix_ann_ap_max": (
+        "strehl_fix_max",
+        "",
+        "Strehl, fixed annular aperture model, peak ratio",
+    ),
+    "strehl_fix_ann_ap_pow": (
+        "strehl_fix_pow",
+        "",
+        "Strehl, fixed annular aperture model, enclosed power",
+    ),
+    "strehl_fix_ann_ap_mtf": (
+        "strehl_fix_mtf",
+        "",
+        "Strehl, fixed annular aperture model, MTF",
+    ),
+    "strehl_fix_ann_ap_eso": (
+        "strehl_fix_eso",
+        "",
+        "Strehl, fixed annular aperture model, ESO definition",
+    ),
+    "strehl_free_ann_ap_mtf": (
+        "strehl_free_mtf",
+        "",
+        "Strehl, free annular aperture model, MTF (the pass/fail estimator)",
+    ),
+    "strehl_free_ann_ap_eso": (
+        "strehl_free_eso",
+        "",
+        "Strehl, free annular aperture model, ESO definition",
+    ),
+    "D_aperture_fit": ("D_aperture", "m", "fitted aperture diameter (free model)"),
+    "D_aperture_err": ("D_aperture_err", "m", "noise of D_aperture"),
+    "D_obscuration_fit": ("D_obscuration", "m", "fitted obscuration diameter"),
+}
+
+
+@pipeline_stage(
+    name="img_opt_03_characterization",
+    depends_on=("img_03_test_outcome",),
+    cluster=CLUSTER_PSF,
+    cluster_color=COLOR_PSF,
+    label="Characterization product (Strehl and PSF fits over the FoV)",
+)
+def characterization_product(
+    run_result, results_write_dir, criterion_key=None
+):  # pylint: disable=too-many-locals
+    """
+    The run's characterization data product (modules/characterization.py): Strehl
+    statistics over the FoV (summary) and per PSF its centroid, FWHM and every Strehl
+    estimate computed (PSFS).
+
+    INPUTS:
+    - run_result (StrehlRunResult): with the verdicts set
+    - results_write_dir (str): the test's results directory
+    - criterion_key (str or None): Strehl estimator of the verdicts (default
+      STREHL_CRITERION_KEY)
+
+    OUTPUTS:
+    - str: the written FITS file
+    """
+    criterion_key = criterion_key or STREHL_CRITERION_KEY
+    psfs = sorted(run_result.strehl_results_all)
+    strehls, _ = _criterion_strehls(run_result, criterion_key)
+    values = np.array(
+        [v for v in strehls.values() if v is not None and np.isfinite(v)], dtype=float
+    )
+    q = characterization.quantity
+    has = values.size > 0
+    i_min = int(np.argmin(values)) if has else None
+    quantities = [
+        q(
+            "strehl_min",
+            values[i_min] if has else None,
+            f"minimum Strehl over the PSFs ({criterion_key})",
+            req_id="METIS-1408",
+            limit=f">= {STREHL_MIN}",
+            verdict=run_result.verdicts.get("METIS-1408", ""),
+        ),
+        q("strehl_median", np.median(values) if has else None, "median Strehl"),
+        q("strehl_max", np.max(values) if has else None, "maximum Strehl"),
+        q("n_psfs_processed", run_result.num_psfs_processed, "PSFs analysed"),
+        q("n_psfs_total", run_result.total_psfs, "PSFs in the grid"),
+        q("n_strehl_finite", values.size, f"PSFs with a finite {criterion_key}"),
+    ]
+    present = [
+        key
+        for key in _PSF_COLUMNS
+        if any(key in run_result.strehl_results_all[p] for p in psfs)
+    ]
+    columns = [("psf", np.arange(len(psfs)), "", "PSF index")]
+    for key in present:
+        name, unit, description = _PSF_COLUMNS[key]
+        columns.append(
+            (
+                name,
+                np.array(
+                    [
+                        float(run_result.strehl_results_all[p].get(key, np.nan))
+                        for p in psfs
+                    ]
+                ),
+                unit,
+                description,
+            )
+        )
+    table = characterization.table_hdu(
+        "PSFS",
+        columns,
+        comments=(
+            "One row per PSF of the WCU pinhole grid: centroids in native detector "
+            "pixels (0-based) and the Strehl estimates computed (NaN: not "
+            "computed for this PSF).",
+        ),
+    )
+    # the input file's stem: unique per case (masks + filter are not)
+    run_name = os.path.splitext(os.path.basename(run_result.file_name_abs))[0]
+    return characterization.write_characterization(
+        results_write_dir,
+        "IMG-OPT-03",
+        run_name,
+        quantities,
+        sim_header=fits.getheader(run_result.file_name_abs, 0),
+        input_files=(run_result.file_name_abs,),
+        extra_hdus=(table,),
+        cards=(
+            ("FILTER", run_result.filter_name, "Filter"),
+            ("FP_MASK", run_result.fp_mask, "Focal-plane mask"),
+            ("PP_MASK", run_result.pp_mask, "Pupil mask"),
+            ("BANDSET", run_result.band, "Band (lm / n)"),
+            ("STREHLKY", criterion_key, "Strehl estimator of the verdicts"),
+        ),
+        comments=(
+            "IMG-OPT-03 PSF image quality: Strehl ratio of each PSF of the WCU "
+            "pinhole grid over the FoV, by several estimators.",
+        ),
+        verdicts=dict(run_result.verdicts),
+    )
 
 
 @pipeline_stage(

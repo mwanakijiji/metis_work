@@ -25,7 +25,8 @@ def load_data_states(stem, config_file, path_keys=("file_name_abs",)):
     INPUTS:
     - stem (str): project root, ending in '/'
     - config_file (str): data-states config, relative to stem or absolute
-    - path_keys (iterable of str): keys holding paths relative to stem
+    - path_keys (iterable of str): keys holding paths relative to stem (a path, or a
+      list of paths)
 
     OUTPUTS:
     - list[dict]: one merged dict per run
@@ -40,6 +41,10 @@ def load_data_states(stem, config_file, path_keys=("file_name_abs",)):
             value = merged.get(key)
             if isinstance(value, str) and not value.startswith("/"):
                 merged[key] = stem + value
+            elif isinstance(value, list):  # a list of paths, e.g. file_names
+                merged[key] = [
+                    v if str(v).startswith("/") else stem + str(v) for v in value
+                ]
         states.append(merged)
     return states
 

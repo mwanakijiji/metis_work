@@ -27,6 +27,10 @@ Pass/fail of each requirement is decided in one function per requirement
 (backbone_img_rad_07_phot.metis_2883_check, .metis_3300_check), and logged per run
 (requirement, instrument, case) with its consistency with the injected truth in
 backbone_img_rad_07_phot.log_test_outcome; log_summary tabulates all runs.
+
+Each run also writes a characterization data product, what the run measured
+(characterization_IMG-RAD-07_<run>.fits and its generated README .md, in the results
+directory; modules/characterization.py).
 """
 
 import datetime
@@ -96,6 +100,8 @@ def main():
 
         # outcome of the run
         results.append(phot.log_test_outcome(result))
+        # characterization data product (FITS + generated README)
+        phot.characterization_product(result)
 
     phot.log_summary(results)
 

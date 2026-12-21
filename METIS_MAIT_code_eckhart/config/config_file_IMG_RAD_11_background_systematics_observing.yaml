@@ -1,0 +1,43 @@
+# IMG-RAD-11 background subtraction with chopper: parameters of the analysis
+# (modules/backbone_img_rad_11_bckgrd.py), shared by the SIM and the ANALYSIS; merged
+# on top of config_file_common_observing_params.yaml (load_observing_config).
+
+img_rad_11:
+  # active region of the array (backbone active_region: analysis_common.field_mask):
+  # pixels > mask_frac_of_median x the median of the raw frame, eroded (drops the
+  # reference-pixel border)
+  mask_frac_of_median: 0.5
+  mask_erosion_px: 4
+
+  # METIS-1098: +/- PSFs of a chop-pair difference: seeds at the max / min of the frame
+  # smoothed by a Gaussian of psf_smooth_px, centroid_2dg on a cutout of half-size
+  # centroid_half_px, centroid noise from the pixels within centroid_noise_radius_px;
+  # the PSFs are left out (psf_mask_radius_px) of the residual-background medians
+  psf_smooth_px: 2.0
+  centroid_half_px: 15
+  centroid_noise_radius_px: 8
+  psf_mask_radius_px: 60
+
+  # METIS-5481: residual background of a chop-pair difference: median per square block
+  # of block_px (the SIM scales its injected tilt with the same value). The residual is
+  # the largest |block median| over the blocks, so pure noise already gives ~2.5-3x
+  # the per-block noise: 256 px blocks (64 over the array) keep that well below the
+  # limit for the faint Lp background behind ND_OD2 (~190 ADU; 128 px blocks gave a
+  # noise floor of 5-7e-4 of the level, too close to the 1e-3 limit)
+  block_px: 256
+
+  # binning of the full-frame maps in the FYI plots
+  plot_bin_px: 8
+
+  # PASS if measured + n_sigma x sigma <= limit (or, for the throw, measured - n_sigma
+  # x sigma >= limit), FAIL if on the wrong side by more than n_sigma x sigma, else
+  # INCONCLUSIVE
+  n_sigma: 3
+  # raw readout max must be <= saturation_frac x saturation (as the SIM's MAX_RAW_FRAC)
+  saturation_frac: 0.8
+  limits:
+    METIS-1098:
+      throw: 4.9 # arcsec, >= ; 5.0 arcsec with a 0.1 arcsec tolerance
+    METIS-5481:
+      residual_frac: 1.0e-3 # PLACEHOLDER, <= ; fraction of the background level
+      is_placeholder: true

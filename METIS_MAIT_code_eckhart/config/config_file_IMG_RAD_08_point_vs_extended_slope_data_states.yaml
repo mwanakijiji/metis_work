@@ -1,0 +1,24 @@
+# IMG-RAD-08 point vs. extended slope: analysis runs (data states)
+# Paths are relative to the project stem (METIS_MAIT_code_eckhart/), or absolute.
+# Each run inherits defaults; override only what differs.
+#
+# Files as written by IMG_RAD_08_point_vs_extended_slope_SIM.py
+# (config/config_file_IMG_RAD_08_point_vs_extended_slope_SIM.yaml), one run per case:
+# - the pinhole in each filter, IMG_RAD_08_SLOPE-STABILITY_<filter>_point.fits (the
+#   same for all cases);
+# - the flat in each filter, IMG_RAD_08_SLOPE-STABILITY_<filter>_<case>_flat.fits, with
+#   the injected truth (REQ_ID, EXPECTED, INJ_VAL, TILT, ...) in the primary header
+#   (read from reference_filter's file).
+
+defaults:
+  data_dir: data/IMG_RAD_08_point_vs_extended_slope_simmed_data/
+  results_write_dir: results/IMG_RAD_08_point_vs_extended_slope_analysis_results/
+  filters: [short-L, Lp, Br_alpha] # the spectral segment
+  reference_filter: Lp
+  point_file: IMG_RAD_08_SLOPE-STABILITY_{filter}_point.fits
+  extended_file: IMG_RAD_08_SLOPE-STABILITY_{filter}_{case}_flat.fits
+
+runs:
+  - {case: reference}
+  - {case: pass}
+  - {case: fail}

@@ -34,7 +34,7 @@ from astropy.io import fits
 from astropy.table import Table
 from pipeline_registry import CLUSTER_PHOT, COLOR_PHOT, pipeline_stage
 
-from . import analysis_common, rsrf_common
+from . import analysis_common, characterization, rsrf_common
 from .analysis_common import field_mask
 from .psf_grid_prep import load_fits_data
 
@@ -662,6 +662,168 @@ def _plot_map(rel_map, title, file_name):
     fig.savefig(file_name, bbox_inches="tight")
     plt.close(fig)
     return file_name
+
+
+_CHAR_SPECS = {
+    "half_ptv": {
+        "description": "max |B / mean - 1| of the block-averaged flat over the field "
+        "(half peak-to-valley inhomogeneity)",
+        "req_id": "METIS-2883",
+        "limit": ("<=", "half_ptv"),
+    },
+    "n_steps": {
+        "description": "distinct, increasing exposure levels (T_ND x DIT) of the "
+        "flux steps",
+        "req_id": "METIS-3300",
+        "verdict": "METIS-3300 n_steps",
+        "limit": ("==", "n_steps"),
+    },
+    "flux_error": {
+        "description": "max over the steps of |flux per exposure / mean - 1|",
+        "req_id": "METIS-3300",
+        "verdict": "METIS-3300 flux_error",
+        "limit": ("<=", "flux_error"),
+    },
+    "pattern_change": {
+        "description": "max over steps and blocks of |normalised block map / "
+        "step-averaged map - 1|",
+        "req_id": "METIS-3300",
+        "verdict": "METIS-3300 pattern_change",
+        "limit": ("<=", "pattern_change"),
+    },
+    "pattern_change_step": {
+        "description": "flux step (1-based) of the max pattern change",
+    },
+    "rsrf_median": {"description": "median RSRF over the evaluated rows"},
+    "rsrf_min": {"description": "minimum RSRF over the evaluated rows"},
+    "rsrf_max": {"description": "maximum RSRF over the evaluated rows"},
+    "rsrf_p05": {"description": "5th percentile of the RSRF"},
+    "rsrf_p95": {"description": "95th percentile of the RSRF"},
+    "rsrf_rel_rms": {"description": "std / median of the RSRF"},
+    "rsrf_half_ptv": {"description": "max |RSRF / median - 1|"},
+    "rsrf_vs_true": {
+        "description": "max |RSRF / RSRF_TRUE - 1|: agreement with the RSRF the SIM "
+        "injected (cross-check)",
+    },
+}
+
+
+@pipeline_stage(
+    name="img_rad_07_characterization",
+    depends_on=("img_rad_07_log_test_outcome",),
+    cluster=CLUSTER_PHOT,
+    cluster_color=COLOR_PHOT,
+    label="Characterization product (flat maps, flux steps, RSRF)",
+)
+def characterization_product(result):
+    """
+    The run's characterization data product (modules/characterization.py): the
+    run's scalar quantities (summary) and, per requirement, METIS-2883 the
+    flat's relative block map (FLAT_MAP), METIS-3300 the flux steps (STEPS) and the
+    pattern change map of the worst step (PATTERN_CHANGE), METIS-3291 the measured
+    RSRF per detector row (RSRF).
+
+    OUTPUTS:
+    - str: the written FITS file
+    """
+    quantities = characterization.quantities_from(
+        result.measured,
+        result.sigma,
+        _CHAR_SPECS,
+        verdicts=result.verdicts,
+        limits=result.limits,
+    )
+    block_px = result.analysis_cfg.get("block_px", "")
+    extra = []
+    if result.req_id == "METIS-2883" and result.block_means:
+        _, _, rel = half_ptv(result.block_means[0], result.block_sigmas[0])
+        extra.append(
+            characterization.image_hdu(
+                "FLAT_MAP",
+                rel,
+                "",
+                comments=(
+                    f"Flat-field inhomogeneity B / mean(B) - 1 per {block_px} px "
+                    "block of the BCKGD_SUBTED frame (NaN: outside the field mask).",
+                ),
+            )
+        )
+    if result.req_id == "METIS-3300" and result.flux is not None:
+        errors, error_sigmas = flux_errors(
+            result.flux, result.flux_sigma, result.exposure
+        )
+        extra.append(
+            characterization.table_hdu(
+                "STEPS",
+                [
+                    ("step", np.arange(1, len(result.flux) + 1), "", "flux step"),
+                    ("exposure", result.exposure, "s", "T_ND x DIT (EXPOSURE card)"),
+                    ("flux", result.flux, "adu", "mean flux in the field mask"),
+                    ("flux_err", result.flux_sigma, "adu", "standard error of flux"),
+                    (
+                        "rel_error",
+                        errors,
+                        "",
+                        "flux per exposure / its mean over the steps - 1",
+                    ),
+                    ("rel_error_err", error_sigmas, "", "noise of rel_error"),
+                ],
+                comments=("One row per flux step of the WCU flat (METIS-3300).",),
+            )
+        )
+        maps = result.measured.get("pattern_change_maps")
+        step = result.measured.get("pattern_change_step")
+        if maps is not None and step:
+            extra.append(
+                characterization.image_hdu(
+                    "PATTERN_CHANGE",
+                    maps[step - 1],
+                    "",
+                    comments=(
+                        f"Pattern change of flux step {step} (the worst): its "
+                        "normalised block map / the step-averaged map - 1, per "
+                        f"{block_px} px block.",
+                    ),
+                )
+            )
+    if result.req_id == "METIS-3291" and result.rsrf:
+        rows = result.rsrf
+        columns = [
+            ("row", np.arange(rows["wavelength"].size), "pix", "detector row"),
+            ("lambda", rows["wavelength"], "um", "wavelength of the row (RSRF table)"),
+            ("eval", rows["evaluate"], "", "row evaluated"),
+            ("s_empirical", rows["s_empirical"], "adu", "sum over the slit columns"),
+            ("s_perfect", rows["s_perfect"], "adu", "model spectrum (perfect)"),
+            ("alpha", rows["alpha"], "", "model alpha_fcn"),
+            ("rsrf", rows["rsrf"], "", "S_empirical / (S_perfect x alpha_fcn)"),
+        ]
+        if "rsrf_true" in rows:
+            columns.append(("rsrf_true", rows["rsrf_true"], "", "RSRF injected (SIM)"))
+        extra.append(
+            characterization.table_hdu(
+                "RSRF",
+                columns,
+                comments=("Measured relative spectral response function per row.",),
+            )
+        )
+    return characterization.write_characterization(
+        result.results_dir,
+        "IMG-RAD-07",
+        result.run_name,
+        quantities,
+        sim_header=result.headers[0],
+        input_files=result.file_names,
+        extra_hdus=extra,
+        cards=(
+            ("REQ", result.req_id, "Requirement of the run"),
+            ("INSTRUM", result.instrument, "Instrument (WCU mode)"),
+        ),
+        comments=(
+            f"IMG-RAD-07 photometric performance, {result.req_id}: WCU flat fields "
+            "(BCKGD_SUBTED), measured within the field mask, averaged over blocks.",
+        ),
+        verdicts={result.req_id: result.verdicts.get(result.req_id, "NOT EVALUATED")},
+    )
 
 
 @pipeline_stage(

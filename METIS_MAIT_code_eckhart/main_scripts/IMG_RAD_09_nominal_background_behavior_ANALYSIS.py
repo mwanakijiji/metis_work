@@ -24,6 +24,10 @@ Pass/fail is decided in backbone_img_rad_09_nom.sens_10000s_check (noise-aware: 
 uncertainty of the noise estimate is included), and logged per run (requirement,
 instrument, case) with its consistency with the injected truth in
 backbone_img_rad_09_nom.log_test_outcome; log_summary tabulates all runs.
+
+Each run also writes a characterization data product, what the run measured
+(characterization_IMG-RAD-09_<run>.fits and its generated README .md, in the results
+directory; modules/characterization.py).
 """
 
 import datetime
@@ -87,6 +91,8 @@ def main():
 
         # outcome of the run
         results.append(nom.log_test_outcome(result))
+        # characterization data product (FITS + generated README)
+        nom.characterization_product(result)
 
     nom.log_summary(results)
 

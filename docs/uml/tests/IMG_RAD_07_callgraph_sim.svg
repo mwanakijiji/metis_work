@@ -885,19 +885,19 @@
 <g id="node19" class="node">
 <title>sim_common__sim_version</title>
 <g id="a_node19"><a xlink:title="Short string of the ScopeSim, IRDB METIS and code versions (for SIMVER).">
-<ellipse fill="none" stroke="black" cx="1035.41" cy="-1199" rx="130.64" ry="41.72"/>
-<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-1215" font-family="Helvetica,sans-Serif" font-size="10.00">sim_version</text>
-<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-1202.25" font-family="Helvetica,sans-Serif" font-size="10.00">Short string of the ScopeSim, IRDB</text>
-<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-1189.5" font-family="Helvetica,sans-Serif" font-size="10.00">METIS and code versions (for</text>
-<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-1176.75" font-family="Helvetica,sans-Serif" font-size="10.00">SIMVER)</text>
+<ellipse fill="none" stroke="black" cx="1035.41" cy="-1181" rx="130.64" ry="41.72"/>
+<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-1197" font-family="Helvetica,sans-Serif" font-size="10.00">sim_version</text>
+<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-1184.25" font-family="Helvetica,sans-Serif" font-size="10.00">Short string of the ScopeSim, IRDB</text>
+<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-1171.5" font-family="Helvetica,sans-Serif" font-size="10.00">METIS and code versions (for</text>
+<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-1158.75" font-family="Helvetica,sans-Serif" font-size="10.00">SIMVER)</text>
 </a>
 </g>
 </g>
 <!-- sim_common__run_scenario&#45;&gt;sim_common__sim_version -->
 <g id="edge13" class="edge">
 <title>sim_common__run_scenario&#45;&gt;sim_common__sim_version</title>
-<path fill="none" stroke="#555555" d="M825.53,-739.74C838.18,-747.06 849.61,-756.31 858.22,-768 875.93,-792.05 874.54,-1006.41 878.59,-1036 885.7,-1088.08 867.2,-1112.25 901.59,-1152 906.98,-1158.23 913.25,-1163.64 920.08,-1168.33"/>
-<polygon fill="#555555" stroke="#555555" points="918.07,-1171.2 928.42,-1173.49 921.76,-1165.25 918.07,-1171.2"/>
+<path fill="none" stroke="#555555" d="M825.45,-739.8C838.11,-747.11 849.57,-756.34 858.22,-768 890.65,-811.69 871.27,-958.08 878.59,-1012 886,-1066.68 865.68,-1092.1 901.59,-1134 906.95,-1140.26 913.2,-1145.68 920.01,-1150.38"/>
+<polygon fill="#555555" stroke="#555555" points="917.99,-1153.25 928.33,-1155.56 921.69,-1147.31 917.99,-1153.25"/>
 </g>
 <!-- sim_common__scenario_instruments -->
 <g id="node20" class="node">
@@ -955,92 +955,91 @@
 <!-- sim_common__saturation_of -->
 <g id="node23" class="node">
 <title>sim_common__saturation_of</title>
-<g id="a_node23"><a xlink:title="Saturation level (ADU per DIT) from the observing config, or None: that of&#10;obs_mode in saturation_adu_by_obs_mode (modes whose detector readout mode differs&#10;from the imaging default, e.g. the LSS modes), else that of the detector in&#10;saturation_adu.">
-<ellipse fill="none" stroke="black" cx="1035.41" cy="-730" rx="115.79" ry="50.73"/>
-<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-752.38" font-family="Helvetica,sans-Serif" font-size="10.00">saturation_of</text>
-<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-739.62" font-family="Helvetica,sans-Serif" font-size="10.00">Saturation level (ADU per DIT)</text>
-<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-726.88" font-family="Helvetica,sans-Serif" font-size="10.00">from the observing config, or</text>
-<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-714.12" font-family="Helvetica,sans-Serif" font-size="10.00">None: that of obs_mode in</text>
-<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-701.38" font-family="Helvetica,sans-Serif" font-size="10.00">saturation_adu_by_obs_…</text>
+<g id="a_node23"><a xlink:title="Saturation level (ADU per DIT), or None: the instrument set&#45;up&#39;s own&#10;saturation_adu, if set (e.g. a set&#45;up with a non&#45;default detector readout mode);&#10;else that of obs_mode in saturation_adu_by_obs_mode of the observing config (modes&#10;whose detector readout mode differs from the imaging default, e.g. the LSS modes);&#10;else that of the detector in saturation_adu.">
+<ellipse fill="none" stroke="black" cx="1035.41" cy="-721" rx="130.64" ry="41.72"/>
+<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-737" font-family="Helvetica,sans-Serif" font-size="10.00">saturation_of</text>
+<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-724.25" font-family="Helvetica,sans-Serif" font-size="10.00">Saturation level (ADU per DIT), or</text>
+<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-711.5" font-family="Helvetica,sans-Serif" font-size="10.00">None: the instrument set&#45;up&#39;s own</text>
+<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-698.75" font-family="Helvetica,sans-Serif" font-size="10.00">saturation_adu, if set (e.g</text>
 </a>
 </g>
 </g>
 <!-- sim_common__run_scenario&#45;&gt;sim_common__saturation_of -->
 <g id="edge17" class="edge">
 <title>sim_common__run_scenario&#45;&gt;sim_common__saturation_of</title>
-<path fill="none" stroke="#555555" d="M845.11,-719.27C866.19,-720.46 888.02,-721.7 909.03,-722.89"/>
-<polygon fill="#555555" stroke="#555555" points="908.58,-726.37 918.76,-723.44 908.98,-719.38 908.58,-726.37"/>
+<path fill="none" stroke="#555555" d="M846.02,-715.66C861.64,-716.1 877.65,-716.56 893.42,-717"/>
+<polygon fill="#555555" stroke="#555555" points="893.24,-720.5 903.34,-717.29 893.44,-713.5 893.24,-720.5"/>
 </g>
 <!-- sim_common__detector_key -->
 <g id="node24" class="node">
 <title>sim_common__detector_key</title>
 <g id="a_node24"><a xlink:title="Detector key (&#39;img_lm&#39; or &#39;img_n&#39;) of a WCU imaging obs_mode.">
-<ellipse fill="none" stroke="black" cx="1035.41" cy="-824" rx="129.58" ry="32.7"/>
-<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-833.62" font-family="Helvetica,sans-Serif" font-size="10.00">detector_key</text>
-<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-820.88" font-family="Helvetica,sans-Serif" font-size="10.00">Detector key (&#39;img_lm&#39; or &#39;img_n&#39;)</text>
-<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-808.12" font-family="Helvetica,sans-Serif" font-size="10.00">of a WCU imaging obs_mode</text>
+<ellipse fill="none" stroke="black" cx="1035.41" cy="-806" rx="129.58" ry="32.7"/>
+<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-815.62" font-family="Helvetica,sans-Serif" font-size="10.00">detector_key</text>
+<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-802.88" font-family="Helvetica,sans-Serif" font-size="10.00">Detector key (&#39;img_lm&#39; or &#39;img_n&#39;)</text>
+<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-790.12" font-family="Helvetica,sans-Serif" font-size="10.00">of a WCU imaging obs_mode</text>
 </a>
 </g>
 </g>
 <!-- sim_common__run_scenario&#45;&gt;sim_common__detector_key -->
 <g id="edge18" class="edge">
 <title>sim_common__run_scenario&#45;&gt;sim_common__detector_key</title>
-<path fill="none" stroke="#555555" d="M808.58,-748.08C825.12,-754.66 842.2,-761.5 858.22,-768 877.56,-775.84 881.89,-779.12 901.59,-786 912.22,-789.72 923.43,-793.35 934.64,-796.8"/>
-<polygon fill="#555555" stroke="#555555" points="933.34,-800.06 943.92,-799.62 935.37,-793.36 933.34,-800.06"/>
+<path fill="none" stroke="#555555" d="M818.89,-743.24C845.76,-751.39 874.75,-760.09 901.59,-768 913.03,-771.37 925.05,-774.87 936.98,-778.32"/>
+<polygon fill="#555555" stroke="#555555" points="935.87,-781.64 946.44,-781.04 937.8,-774.91 935.87,-781.64"/>
 </g>
 <!-- sim_common__limit_dit_to_saturation -->
 <g id="node25" class="node">
 <title>sim_common__limit_dit_to_saturation</title>
 <g id="a_node25"><a xlink:title="Shorten the DIT, if needed, so that the peak of the raw readout (aperture fully&#10;open) is &lt;= max_frac * saturation_adu. Never lengthens it.&#10;&#10;Each trial takes a dark and an illuminated readout at the current DIT. If the raw&#10;peak is too high, the DIT is rescaled to aim at target_frac * saturation, assuming&#10;the signal is linear in DIT on top of the dark level:&#10; &#160;&#160;&#160;dit_new = dit * (target_frac * sat &#45; median(dark)) / (peak &#45; median(dark)),&#10;at most halving the DIT per trial if the peak is at saturation (the readout may be&#10;clipped there, which makes the linear estimate too optimistic). The readouts are&#10;per DIT (ScopeSim averages over NDIT), so NDIT is left as it is; the trials use&#10;trial_ndit (default 1: quick, and the noisier peak errs on the safe side; None for&#10;the configured NDIT).&#10;&#10;INPUTS:&#10;&#45; metis: OpticalTrain&#10;&#45; instrument (dict): instrument config, with &#39;dit&#39; and &#39;ndit&#39; (not modified)&#10;&#45; saturation_adu (float): saturation level (ADU per DIT)&#10;&#45; max_frac, target_frac (float): limit and aim for the raw peak, as fractions of&#10; &#160;saturation&#10;&#45; max_iter (int): maximum number of trials&#10;&#45; readout_fn: readout function, readout_fn(metis, bb_aperture, instrument) &#45;&gt;&#10; &#160;(frame, header); injectable for tests&#10;&#45; trial_ndit (int or None): NDIT of the trial readouts&#10;&#10;OUTPUTS:&#10;&#45; dict: a copy of instrument with &#39;dit&#39; set to the tuned DIT&#10;&#45; dict: dit_cfg, dit, peak_frac (raw peak / saturation of the last trial), n_trials&#10;&#10;Raises ValueError if the dark level alone is &gt;= target_frac * saturation, and&#10;RuntimeError if no DIT within max_iter trials is short enough.">
-<ellipse fill="none" stroke="black" cx="1035.41" cy="-918" rx="123.21" ry="50.73"/>
-<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-940.38" font-family="Helvetica,sans-Serif" font-size="10.00">limit_dit_to_saturation</text>
-<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-927.62" font-family="Helvetica,sans-Serif" font-size="10.00">Shorten the DIT, if needed, so</text>
-<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-914.88" font-family="Helvetica,sans-Serif" font-size="10.00">that the peak of the raw readout</text>
-<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-902.12" font-family="Helvetica,sans-Serif" font-size="10.00">(aperture fully open) is &lt;=</text>
-<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-889.38" font-family="Helvetica,sans-Serif" font-size="10.00">max_frac * satura…</text>
+<ellipse fill="none" stroke="black" cx="1035.41" cy="-900" rx="123.21" ry="50.73"/>
+<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-922.38" font-family="Helvetica,sans-Serif" font-size="10.00">limit_dit_to_saturation</text>
+<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-909.62" font-family="Helvetica,sans-Serif" font-size="10.00">Shorten the DIT, if needed, so</text>
+<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-896.88" font-family="Helvetica,sans-Serif" font-size="10.00">that the peak of the raw readout</text>
+<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-884.12" font-family="Helvetica,sans-Serif" font-size="10.00">(aperture fully open) is &lt;=</text>
+<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-871.38" font-family="Helvetica,sans-Serif" font-size="10.00">max_frac * satura…</text>
 </a>
 </g>
 </g>
 <!-- sim_common__run_scenario&#45;&gt;sim_common__limit_dit_to_saturation -->
 <g id="edge19" class="edge">
 <title>sim_common__run_scenario&#45;&gt;sim_common__limit_dit_to_saturation</title>
-<path fill="none" stroke="#555555" d="M820.87,-742.34C834.45,-749.29 847.39,-757.75 858.22,-768 891.64,-799.63 868.52,-830.01 901.59,-862 909.19,-869.36 917.92,-875.82 927.17,-881.47"/>
-<polygon fill="#555555" stroke="#555555" points="925.26,-884.4 935.68,-886.32 928.73,-878.32 925.26,-884.4"/>
+<path fill="none" stroke="#555555" d="M819.72,-743.03C833.55,-749.89 846.86,-758.14 858.22,-768 887.59,-793.49 872.49,-818.19 901.59,-844 909.57,-851.09 918.59,-857.37 928.07,-862.91"/>
+<polygon fill="#555555" stroke="#555555" points="926.32,-865.94 936.77,-867.7 929.69,-859.81 926.32,-865.94"/>
 </g>
 <!-- sim_common__resolve_for_detector -->
 <g id="node26" class="node">
 <title>sim_common__resolve_for_detector</title>
 <g id="a_node26"><a xlink:title="Requirement config for one detector: a copy of req_cfg with the keys in&#10;req_cfg[&#39;by_detector&#39;][det_key] (if any) overriding the top&#45;level ones.">
-<ellipse fill="none" stroke="black" cx="1035.41" cy="-1039" rx="120.56" ry="59.75"/>
-<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-1067.75" font-family="Helvetica,sans-Serif" font-size="10.00">resolve_for_detector</text>
-<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-1055" font-family="Helvetica,sans-Serif" font-size="10.00">Requirement config for one</text>
-<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-1042.25" font-family="Helvetica,sans-Serif" font-size="10.00">detector: a copy of req_cfg with</text>
-<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-1029.5" font-family="Helvetica,sans-Serif" font-size="10.00">the keys in</text>
-<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-1016.75" font-family="Helvetica,sans-Serif" font-size="10.00">req_cfg[&#39;by_detector&#39;][det_key]</text>
-<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-1004" font-family="Helvetica,sans-Serif" font-size="10.00">(if a…</text>
+<ellipse fill="none" stroke="black" cx="1035.41" cy="-1021" rx="120.56" ry="59.75"/>
+<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-1049.75" font-family="Helvetica,sans-Serif" font-size="10.00">resolve_for_detector</text>
+<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-1037" font-family="Helvetica,sans-Serif" font-size="10.00">Requirement config for one</text>
+<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-1024.25" font-family="Helvetica,sans-Serif" font-size="10.00">detector: a copy of req_cfg with</text>
+<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-1011.5" font-family="Helvetica,sans-Serif" font-size="10.00">the keys in</text>
+<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-998.75" font-family="Helvetica,sans-Serif" font-size="10.00">req_cfg[&#39;by_detector&#39;][det_key]</text>
+<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-986" font-family="Helvetica,sans-Serif" font-size="10.00">(if a…</text>
 </a>
 </g>
 </g>
 <!-- sim_common__run_scenario&#45;&gt;sim_common__resolve_for_detector -->
 <g id="edge21" class="edge">
 <title>sim_common__run_scenario&#45;&gt;sim_common__resolve_for_detector</title>
-<path fill="none" stroke="#555555" d="M823.79,-740.64C836.79,-747.82 848.78,-756.8 858.22,-768 888.38,-803.76 872.85,-937.09 901.59,-974 908.76,-983.21 917.57,-991.2 927.22,-998.11"/>
-<polygon fill="#555555" stroke="#555555" points="925.17,-1000.95 935.43,-1003.57 929.04,-995.12 925.17,-1000.95"/>
+<path fill="none" stroke="#555555" d="M823.6,-740.8C836.62,-747.97 848.67,-756.89 858.22,-768 886.17,-800.51 874.92,-922.43 901.59,-956 908.85,-965.14 917.72,-973.09 927.4,-979.97"/>
+<polygon fill="#555555" stroke="#555555" points="925.36,-982.82 935.64,-985.42 929.22,-976.98 925.36,-982.82"/>
 </g>
 <!-- sim_common__SimContext -->
 <g id="node40" class="node">
 <title>sim_common__SimContext</title>
 <g id="a_node40"><a xlink:title="What a requirement simulator needs for one instrument set&#45;up: the OpticalTrain,&#10;the instrument config (DIT already tuned), the merged observing config, the&#10;detector saturation level, where and how to write (incl. an optional directory for&#10;FYI plots), and (cached, so requirements simulated for the same instrument share&#10;them) two independent darks and a full&#45;aperture illuminated frame.">
-<path fill="white" stroke="black" stroke-dasharray="5,2" d="M1068.16,-1146C1068.16,-1146 1002.66,-1146 1002.66,-1146 996.66,-1146 990.66,-1140 990.66,-1134 990.66,-1134 990.66,-1122 990.66,-1122 990.66,-1116 996.66,-1110 1002.66,-1110 1002.66,-1110 1068.16,-1110 1068.16,-1110 1074.16,-1110 1080.16,-1116 1080.16,-1122 1080.16,-1122 1080.16,-1134 1080.16,-1134 1080.16,-1140 1074.16,-1146 1068.16,-1146"/>
-<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-1124.88" font-family="Helvetica,sans-Serif" font-size="10.00">SimContext(...)</text>
+<path fill="white" stroke="black" stroke-dasharray="5,2" d="M1068.16,-1128C1068.16,-1128 1002.66,-1128 1002.66,-1128 996.66,-1128 990.66,-1122 990.66,-1116 990.66,-1116 990.66,-1104 990.66,-1104 990.66,-1098 996.66,-1092 1002.66,-1092 1002.66,-1092 1068.16,-1092 1068.16,-1092 1074.16,-1092 1080.16,-1098 1080.16,-1104 1080.16,-1104 1080.16,-1116 1080.16,-1116 1080.16,-1122 1074.16,-1128 1068.16,-1128"/>
+<text xml:space="preserve" text-anchor="middle" x="1035.41" y="-1106.88" font-family="Helvetica,sans-Serif" font-size="10.00">SimContext(...)</text>
 </a>
 </g>
 </g>
 <!-- sim_common__run_scenario&#45;&gt;sim_common__SimContext -->
 <g id="edge20" class="edge">
 <title>sim_common__run_scenario&#45;&gt;sim_common__SimContext</title>
-<path fill="none" stroke="#555555" d="M824.97,-740.16C837.7,-747.42 849.31,-756.54 858.22,-768 904.44,-827.43 849.71,-1049.44 901.59,-1104 921.15,-1124.58 951.96,-1131.05 978.98,-1132.16"/>
-<polygon fill="#555555" stroke="#555555" points="978.72,-1135.66 988.77,-1132.31 978.82,-1128.66 978.72,-1135.66"/>
+<path fill="none" stroke="#555555" d="M824.55,-740.02C837.43,-747.3 849.19,-756.47 858.22,-768 902.21,-824.14 852.26,-1034.49 901.59,-1086 921.23,-1106.51 952.04,-1112.98 979.04,-1114.11"/>
+<polygon fill="#555555" stroke="#555555" points="978.77,-1117.6 988.82,-1114.26 978.88,-1110.6 978.77,-1117.6"/>
 </g>
 <!-- rsrf_common__SlitSpectrum -->
 <g id="node52" class="node">

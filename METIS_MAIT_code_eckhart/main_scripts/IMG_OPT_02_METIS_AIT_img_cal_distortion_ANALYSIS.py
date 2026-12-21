@@ -3,6 +3,10 @@ Does some simple analysis of simulated images written out by the sim notebook.
 
 !!! TBD MORE DISTORTION INFO FROM DD NEEDED FIRST (warned in the log and stamped on
 every plot this script saves)
+
+Each run also writes a characterization data product, what the run measured
+(characterization_IMG-OPT-02_<run>.fits and its generated README .md, in the results
+directory; modules/characterization.py).
 """
 
 import datetime
@@ -10,6 +14,7 @@ import logging
 import os
 
 from modules.backbone_img_opt_02_distortion import (
+    characterization_product,
     image_distortion,
     log_test_outcome,
     metis_1097_pixel_scale,
@@ -122,6 +127,8 @@ def main():
             for req_id, check in checks.items()
         }
         log_test_outcome(verdicts, state["file_name"])
+        # characterization data product (FITS + generated README)
+        characterization_product(state, centroid_results_all, verdicts)
         log_tbd_distortion(f"IMG-OPT-02 ANALYSIS, {state['filter_name']}")
 
     log_tbd_distortion("IMG-OPT-02 ANALYSIS")

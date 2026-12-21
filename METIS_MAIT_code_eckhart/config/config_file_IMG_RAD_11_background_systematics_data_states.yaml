@@ -1,0 +1,105 @@
+# IMG-RAD-11 background subtraction with chopper: analysis runs (data states)
+# Paths are relative to the project stem (METIS_MAIT_code_eckhart/), or absolute.
+# Each run inherits defaults; override only what differs.
+#
+# Files as written by IMG_RAD_11_background_systematics_w_chopper_SIM.py
+# (config/config_file_IMG_RAD_11_background_systematics_SIM.yaml): one chop sequence
+# per run, the four files IMG_RAD_11_<requirement>_<instrument>_<case>_chop<N>.fits
+# (N = 1-4, the chop positions in order around the square; sorted by the CHOPPOS
+# card), listed in file_names. det_key: the detector (img_lm, img_n), for the pixel
+# scale.
+
+defaults:
+  results_write_dir: results/IMG_RAD_11_background_systematics_analysis_results/
+
+runs:
+  - req_id: METIS-1098
+    instrument: Lp
+    det_key: img_lm
+    case: pass
+    file_names:
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-1098_Lp_pass_chop1.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-1098_Lp_pass_chop2.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-1098_Lp_pass_chop3.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-1098_Lp_pass_chop4.fits
+  - req_id: METIS-1098
+    instrument: Lp
+    det_key: img_lm
+    case: near
+    file_names:
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-1098_Lp_near_chop1.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-1098_Lp_near_chop2.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-1098_Lp_near_chop3.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-1098_Lp_near_chop4.fits
+  - req_id: METIS-1098
+    instrument: Lp
+    det_key: img_lm
+    case: fail
+    file_names:
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-1098_Lp_fail_chop1.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-1098_Lp_fail_chop2.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-1098_Lp_fail_chop3.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-1098_Lp_fail_chop4.fits
+  - req_id: METIS-1098
+    instrument: N2
+    det_key: img_n
+    case: pass
+    file_names:
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-1098_N2_pass_chop1.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-1098_N2_pass_chop2.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-1098_N2_pass_chop3.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-1098_N2_pass_chop4.fits
+  - req_id: METIS-1098
+    instrument: N2
+    det_key: img_n
+    case: near
+    file_names:
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-1098_N2_near_chop1.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-1098_N2_near_chop2.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-1098_N2_near_chop3.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-1098_N2_near_chop4.fits
+  - req_id: METIS-1098
+    instrument: N2
+    det_key: img_n
+    case: fail
+    file_names:
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-1098_N2_fail_chop1.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-1098_N2_fail_chop2.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-1098_N2_fail_chop3.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-1098_N2_fail_chop4.fits
+  - req_id: METIS-5481
+    instrument: Lp
+    det_key: img_lm
+    case: pass
+    file_names:
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-5481_Lp_pass_chop1.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-5481_Lp_pass_chop2.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-5481_Lp_pass_chop3.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-5481_Lp_pass_chop4.fits
+  - req_id: METIS-5481
+    instrument: Lp
+    det_key: img_lm
+    case: fail
+    file_names:
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-5481_Lp_fail_chop1.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-5481_Lp_fail_chop2.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-5481_Lp_fail_chop3.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-5481_Lp_fail_chop4.fits
+  - req_id: METIS-5481
+    instrument: N2
+    det_key: img_n
+    case: pass
+    file_names:
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-5481_N2_pass_chop1.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-5481_N2_pass_chop2.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-5481_N2_pass_chop3.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-5481_N2_pass_chop4.fits
+  - req_id: METIS-5481
+    instrument: N2
+    det_key: img_n
+    case: fail
+    file_names:
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-5481_N2_fail_chop1.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-5481_N2_fail_chop2.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-5481_N2_fail_chop3.fits
+      - data/IMG_RAD_11_background_systematics_simmed_data/IMG_RAD_11_METIS-5481_N2_fail_chop4.fits

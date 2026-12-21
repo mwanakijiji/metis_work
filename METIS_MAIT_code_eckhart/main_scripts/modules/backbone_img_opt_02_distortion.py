@@ -7,12 +7,14 @@ from dataclasses import dataclass
 
 import matplotlib.pyplot as plt
 import numpy as np
+from astropy.io import fits
 from pipeline_registry import (
     CLUSTER_DISTORTION,
     COLOR_DISTORTION,
     pipeline_stage,
 )
 
+from . import characterization
 from .helpers import fit_psf_gaussian_from_native_array, load_config_and_pipe
 from .psf_grid_prep import (
     load_grid_data_from_fits,
@@ -563,6 +565,91 @@ def metis_9920_scale_stability(centroid_results_all, filter_name, config_observi
     del centroid_results_all, filter_name, config_observing
     logging.info("METIS-9920: STABILITY CALCULATION MACHINERY TBD")
     return "INCONCLUSIVE"
+
+
+@pipeline_stage(
+    name="img_opt_02_characterization",
+    depends_on=("img_02_test_outcome",),
+    cluster=CLUSTER_DISTORTION,
+    cluster_color=COLOR_DISTORTION,
+    label="Characterization product (PSF grid centroids and widths)",
+)
+def characterization_product(state, centroid_results_all, verdicts):
+    """
+    The run's characterization data product (modules/characterization.py): the PSF
+    grid's centroids, FWHMs and amplitudes (PSFS) and their statistics (summary); the
+    requirement checks are stubs (verdicts INCONCLUSIVE) until the distortion
+    machinery is in place, so the product holds the measured grid only.
+
+    INPUTS:
+    - state (dict): the data state (file_name, filter_name, fp_mask, pp_mask,
+      results_write_dir)
+    - centroid_results_all (dict): image_distortion's output (one entry per PSF)
+    - verdicts (dict): requirement -> verdict
+
+    OUTPUTS:
+    - str: the written FITS file
+    """
+    keys = sorted(centroid_results_all)
+
+    def col(name):
+        return np.array([float(centroid_results_all[k][name]) for k in keys])
+
+    fwhm_x, fwhm_y = col("fwhm_x_fullarray_normsamp"), col("fwhm_y_fullarray_normsamp")
+    q = characterization.quantity
+    quantities = [
+        q("n_psfs", len(keys), "PSFs of the grid fitted"),
+        q(
+            "fwhm_x_median",
+            np.median(fwhm_x) if keys else None,
+            "median Gaussian FWHM along x",
+            unit="pix",
+        ),
+        q(
+            "fwhm_y_median",
+            np.median(fwhm_y) if keys else None,
+            "median Gaussian FWHM along y",
+            unit="pix",
+        ),
+    ]
+    psfs = characterization.table_hdu(
+        "PSFS",
+        [
+            ("psf", np.arange(len(keys)), "", "PSF index (order of the guesses)"),
+            ("x", col("coord_x_fullarray_normsamp"), "pix", "centroid x (2nd pass)"),
+            ("y", col("coord_y_fullarray_normsamp"), "pix", "centroid y (2nd pass)"),
+            ("fwhm_x", fwhm_x, "pix", "Gaussian FWHM along x"),
+            ("fwhm_y", fwhm_y, "pix", "Gaussian FWHM along y"),
+            ("amplitude", col("amplitude_counts"), "adu", "Gaussian amplitude"),
+        ],
+        comments=(
+            "One row per PSF of the pinhole grid: 2-pass centroid (Gaussian fit on "
+            "the oversampled cutout) in native detector pixels (0-based).",
+        ),
+    )
+    header = fits.getheader(state["file_name"], 0)
+    # the input file's stem: unique per case (masks + filter are not)
+    run_name = os.path.splitext(os.path.basename(state["file_name"]))[0]
+    return characterization.write_characterization(
+        state["results_write_dir"],
+        "IMG-OPT-02",
+        run_name,
+        quantities,
+        sim_header=header,
+        input_files=(state["file_name"],),
+        extra_hdus=(psfs,),
+        cards=(
+            ("FILTER", str(state.get("filter_name", "")), "Filter"),
+            ("FP_MASK", str(state.get("fp_mask", "")), "Focal-plane mask"),
+            ("PP_MASK", str(state.get("pp_mask", "")), "Pupil mask"),
+        ),
+        comments=(
+            "IMG-OPT-02 geometric distortion: centroids of the WCU pinhole-grid PSFs. "
+            "Provisional: the distortion requirements are stubs (INCONCLUSIVE) until "
+            "more distortion information is available.",
+        ),
+        verdicts=verdicts,
+    )
 
 
 @pipeline_stage(

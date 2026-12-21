@@ -29,11 +29,13 @@ digraph io {
     style=filled; fillcolor="#f2f2f2"; color="#999999";
     IMG_RAD_09_nominal_background_behavior_ANALYSIS__main [label="main()", shape=box, style="rounded,filled,bold", fillcolor="white"];
     backbone_img_rad_09_nom__measure_noise [label="measure_noise", shape=box, style="rounded,filled", fillcolor="white"];
+    backbone_img_rad_09_nom__characterization_product [label="characterization_product", shape=box, style="rounded,filled", fillcolor="white"];
     backbone_img_rad_09_nom__log_summary [label="log_summary", shape=box, style="rounded,filled", fillcolor="white"];
   }
   fits:primary -> IMG_RAD_09_nominal_background_behavior_ANALYSIS__main [label="SAT_ADU"];
   fits:x_RAW_READOUT -> backbone_img_rad_09_nom__measure_noise;
   fits:primary -> backbone_img_rad_09_nom__measure_noise [label="FILTER, DIT, EXPTIME"];
+  fits:primary -> backbone_img_rad_09_nom__characterization_product [label="FILTER, EXPTIME"];
   fits:primary -> backbone_img_rad_09_nom__log_summary [label="EXPECTED"];
   y_config_file_IMG_RAD_09_nominal_background_observing_yaml -> IMG_RAD_09_nominal_background_behavior_SIM__main [color="#b8860b"];
   y_config_file_IMG_RAD_09_nominal_background_observing_yaml -> IMG_RAD_09_nominal_background_behavior_ANALYSIS__main [color="#b8860b"];

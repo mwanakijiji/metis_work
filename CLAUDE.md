@@ -86,7 +86,8 @@ requirement texts are quoted in the script docstrings) has a pair of scripts in
   per FITS file) and calls the pipeline stages in order, ending with the test's
   `log_test_outcome()`, the one place where pass/fail of each requirement is decided
   and logged to a timestamped log file. Besides the verdicts, each run writes a
-  characterization data product (below; so far LSS-OPT-10).
+  characterization data product (below; every ANALYSIS script, via the backbone's
+  `characterization_product` stage).
 - `modules/backbone_img_<opt|rad>_NN_*.py` (e.g. `backbone_img_opt_04_stray_light.py`):
   the actual analysis, one module per test. Shared helpers: `modules/helpers.py`
   (`setup_logging`, `load_config_and_pipe`, `pipe_2_log`), `modules/config_common.py`
@@ -125,17 +126,28 @@ Data flow and conventions:
   - `CHARACTERIZATION` binary table, the same columns for every test: `quantity`,
     `value`, `sigma`, `unit`, `req_id`, `limit`, `verdict`, `description` (one row per
     scalar; requirement columns empty for characterization-only quantities);
-  - test-specific extensions (e.g. LSS-OPT-10's `LINES`, per line fit, and `SPECTRUM`),
-    built with `table_hdu` (units as `TUNITn`, a description per column as `TCOMMn`)
-    or `image_hdu` (`BUNIT`), each with COMMENT cards saying what it is.
+  - test-specific extensions (e.g. LSS-OPT-10's `LINES`, per line fit, and `SPECTRUM`;
+    IMG-04/06's `REGIONS` and `SEGMENT_MAP`; IMG-03's `PSFS`), built with `table_hdu`
+    (units as `TUNITn`, a description per column as `TCOMMn`) or `image_hdu` (`BUNIT`;
+    an integer `dtype` for label maps), each with COMMENT cards saying what it is.
+    Keep products small: bin full-frame float maps (`block_mean`, e.g. LSS-RAD-12's
+    `RATIO_DEV`) unless the per-pixel values are the point.
+  The run name is the data state's `run_name` (IMG-01: filter + run label;
+  IMG-02/03/04/06: the input file's stem); it must be unique per data state, or runs
+  overwrite each other's product.
   `write_characterization` also writes a README `.md` of the same name, generated from
   the FITS metadata only (`write_readme`; never edit it by hand). Read back with
   `read_summary` (quantity -> value, sigma, unit, ...). To add one to a test: a
   `characterization_product(result)` stage in its backbone (decorated, in the test's
-  cluster, after its checks) that builds `characterization.quantity(...)` rows and
-  extensions and calls `write_characterization`; called from the ANALYSIS loop; add
+  cluster, after its checks) that builds the summary rows, with `quantity(...)` or,
+  from a result's `measured` / `sigma` / `verdicts` / `limits` dicts and a per-test
+  dict of descriptions, `quantities_from(...)`, plus extensions, and calls
+  `write_characterization` (pass `verdicts={req: verdict}` for the header's
+  `VREQn`/`VERDICTn`; a requirement no row carries, e.g. NOT EVALUATED, gets a
+  `verdict_<req>` row); called from the ANALYSIS loop; add
   the stage's name to the `depends_on` of `write_characterization_product` (shared
-  cluster `CLUSTER_CHAR`) so the flowchart links it; test it as in
+  cluster `CLUSTER_CHAR`) to register the link (`pipeline_flow.svg` hides that
+  cluster and the stages feeding only it, see `render_pipeline_flow.py`); test it as in
   `tests/test_characterization.py`.
 - Results are carried through the pipeline as dataclasses mutated by each stage, e.g.
   `StrayLightResult` in `stray_light_common.py`, subclassed by `OutOfFieldResult` in

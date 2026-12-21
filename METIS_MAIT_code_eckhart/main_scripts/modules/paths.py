@@ -14,6 +14,7 @@ PATHS_FILE = os.path.normpath(
     )
 )
 
+
 @functools.lru_cache(maxsize=None)
 def _load_paths():
     """Load (once) the paths config from PATHS_FILE."""

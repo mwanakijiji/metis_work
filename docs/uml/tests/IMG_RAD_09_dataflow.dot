@@ -14,6 +14,7 @@ digraph dataflow {
   backbone_img_rad_09_nom_measure_noise [label="measure_noise", tooltip="Measure the 1-sigma point-source noise of the frame in extension noise_hdu\n(RAW_READOUT: the readout itself, nothing subtracted; default BCKGD_SUBTED) in\nabsolute flux units: aperture sums (radius aperture_radius_lambda_over_d x\nlambda/D, on a grid in the field mask of the raw frame, away from the point\nsource: noise_mask), robust spread about their median, / DIT x counts-to-flux\ncalibration; and its uncertainty MAD_SIGMA_REL_ERR / sqrt(N apertures). If the\nsource is excluded, also its flux above the background in an aperture of the same\nradius (source_sum) and its S/N (for information).\n\nOUTPUTS:\n- NoiseRunResult, with measured/sigma['noise_flux'] (and 'source_flux',\n  'source_snr'), the aperture sums (flux) and the source positions"];
   backbone_img_rad_09_nom_plot_run [label="plot_run", tooltip="FYI plot in result.results_dir: histogram of the aperture sums (flux units) with\nthe Gaussian of the measured noise and +/- the limit.\n\nOUTPUTS:\n- str: written plot file"];
   backbone_img_rad_09_nom_log_test_outcome [label="log_test_outcome", tooltip="Log the outcome of the run's requirement and compare it with the injected truth\n(EXPECTED).\n\nOUTPUTS:\n- NoiseRunResult, with verdict_overall and consistent set"];
+  backbone_img_rad_09_nom_characterization_product [label="characterization_product", tooltip="The run's characterization data product (modules/characterization.py): the\npoint-source noise and the source's flux (summary), the aperture sums the noise is\nmeasured from (APERTURES).\n\nOUTPUTS:\n- str: the written FITS file"];
   backbone_img_rad_09_nom_log_summary [label="log_summary", tooltip="Log a table of all runs (requirement, instrument, case, noise, verdict, expected,\nconsistency with the injected truth).\n\nOUTPUTS:\n- int: number of runs inconsistent with the injected truth"];
   subgraph cluster_NoiseRunResult {
     label="NoiseRunResult (backbone_img_rad_09_nom)";
@@ -80,6 +81,19 @@ digraph dataflow {
   f_aperture_radius_px -> backbone_img_rad_09_nom_log_test_outcome [color="#888888", style=dashed];
   f_verdicts -> backbone_img_rad_09_nom_log_test_outcome [color="#888888", style=dashed];
   f_header -> backbone_img_rad_09_nom_log_test_outcome [color="#888888", style=dashed];
+  f_analysis_cfg -> backbone_img_rad_09_nom_characterization_product [color="#888888", style=dashed];
+  f_req_id -> backbone_img_rad_09_nom_characterization_product [color="#888888", style=dashed];
+  f_measured -> backbone_img_rad_09_nom_characterization_product [color="#888888", style=dashed];
+  f_sigma -> backbone_img_rad_09_nom_characterization_product [color="#888888", style=dashed];
+  f_verdicts -> backbone_img_rad_09_nom_characterization_product [color="#888888", style=dashed];
+  f_limits -> backbone_img_rad_09_nom_characterization_product [color="#888888", style=dashed];
+  f_aperture_radius_px -> backbone_img_rad_09_nom_characterization_product [color="#888888", style=dashed];
+  f_aperture_sums_flux -> backbone_img_rad_09_nom_characterization_product [color="#888888", style=dashed];
+  f_results_dir -> backbone_img_rad_09_nom_characterization_product [color="#888888", style=dashed];
+  f_run_name -> backbone_img_rad_09_nom_characterization_product [color="#888888", style=dashed];
+  f_header -> backbone_img_rad_09_nom_characterization_product [color="#888888", style=dashed];
+  f_file_name -> backbone_img_rad_09_nom_characterization_product [color="#888888", style=dashed];
+  f_instrument -> backbone_img_rad_09_nom_characterization_product [color="#888888", style=dashed];
   f_req_id -> backbone_img_rad_09_nom_log_summary [color="#888888", style=dashed];
   f_instrument -> backbone_img_rad_09_nom_log_summary [color="#888888", style=dashed];
   f_case -> backbone_img_rad_09_nom_log_summary [color="#888888", style=dashed];

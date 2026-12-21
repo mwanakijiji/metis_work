@@ -1,6 +1,10 @@
 """
 Does some simple analysis of simulated images written out by the sim
 notebook.
+
+Each run also writes a characterization data product, what the run measured
+(characterization_IMG-OPT-04_<run>.fits and its generated README .md, in the results
+directory; modules/characterization.py).
 """
 
 import datetime
@@ -175,6 +179,9 @@ def main():
 
         # outcome of the whole test
         result = sl.log_test_outcome(result)
+
+        # characterization data product (FITS + generated README)
+        sl.characterization_product(result, sim_header=header_primary)
 
 
 if __name__ == "__main__":

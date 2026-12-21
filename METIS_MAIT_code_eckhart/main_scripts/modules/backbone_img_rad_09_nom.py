@@ -32,7 +32,7 @@ from astropy.io import fits
 from scipy.ndimage import gaussian_filter
 from pipeline_registry import CLUSTER_NOMBKG, COLOR_NOMBKG, pipeline_stage
 
-from . import analysis_common, config_common
+from . import analysis_common, characterization, config_common
 from .psf_grid_prep import load_fits_data
 
 MAD_TO_SIGMA = 1.4826
@@ -434,6 +434,98 @@ def plot_run(result):
     plt.close(fig)
     logging.info("Saved %s", file_name)
     return file_name
+
+
+@pipeline_stage(
+    name="img_rad_09_characterization",
+    depends_on=("img_rad_09_sens_10000s_check",),
+    cluster=CLUSTER_NOMBKG,
+    cluster_color=COLOR_NOMBKG,
+    label="Characterization product (point-source noise, aperture sums)",
+)
+def characterization_product(result):
+    """
+    The run's characterization data product (modules/characterization.py): the
+    point-source noise and the source's flux (summary), the aperture sums the noise is
+    measured from (APERTURES).
+
+    OUTPUTS:
+    - str: the written FITS file
+    """
+    unit = str(result.analysis_cfg.get("flux_unit", ""))
+    specs = {
+        "noise_flux": {
+            "description": "1-sigma point-source noise: robust spread (1.4826 x MAD) "
+            "of aperture sums over the field, / DIT x counts-to-flux calibration",
+            "unit": unit,
+            "req_id": result.req_id,
+            "limit": ("<=", "noise_flux"),
+        },
+        "n_apertures": {"description": "apertures the noise is measured from"},
+        "source_flux": {
+            "description": "point source's flux above the background in an aperture "
+            "of the same radius",
+            "unit": unit,
+        },
+        "source_snr": {"description": "source_flux / noise_flux"},
+    }
+    quantities = characterization.quantities_from(
+        result.measured,
+        result.sigma,
+        specs,
+        verdicts=result.verdicts,
+        limits=result.limits,
+    )
+    quantities.append(
+        characterization.quantity(
+            "aperture_radius",
+            result.aperture_radius_px,
+            "aperture radius "
+            f"({result.analysis_cfg.get('aperture_radius_lambda_over_d')} lambda/D)",
+            unit="pix",
+        )
+    )
+    extra = []
+    if result.aperture_sums_flux is not None:
+        sums = np.asarray(result.aperture_sums_flux, dtype=float)
+        extra.append(
+            characterization.table_hdu(
+                "APERTURES",
+                [
+                    ("sum", sums, unit, "aperture sum in flux units"),
+                    ("sum_minus_median", sums - np.median(sums), unit, "sum - median"),
+                ],
+                comments=(
+                    "Sums in circular apertures on a grid over the field, away from "
+                    "the point source; their robust spread is noise_flux.",
+                ),
+            )
+        )
+    placeholder = bool(
+        result.limits.get("is_placeholder")
+        or result.analysis_cfg.get("flux_calibration_is_placeholder")
+    )
+    return characterization.write_characterization(
+        result.results_dir,
+        "IMG-RAD-09",
+        result.run_name,
+        quantities,
+        sim_header=result.header,
+        input_files=(result.file_name,),
+        extra_hdus=extra,
+        cards=(
+            ("REQ", result.req_id, "Requirement of the run"),
+            ("INSTRUM", result.instrument, "Instrument (WCU mode)"),
+            ("FILTER", str(result.header.get("FILTER", "")), "Filter"),
+            ("EXPTIME", float(result.header.get("EXPTIME", np.nan)), "Exposure s"),
+            ("PLACEHLD", placeholder, "Limit or flux calibration is a placeholder"),
+        ),
+        comments=(
+            "IMG-RAD-09 nominal background behaviour: the 1-sigma point-source noise "
+            "of a long exposure (WCU pinhole), in absolute flux units.",
+        ),
+        verdicts={result.req_id: result.verdicts.get(result.req_id, "NOT EVALUATED")},
+    )
 
 
 @pipeline_stage(

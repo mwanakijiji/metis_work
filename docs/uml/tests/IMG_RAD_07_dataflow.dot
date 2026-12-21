@@ -14,6 +14,7 @@ digraph dataflow {
   backbone_img_rad_07_phot_reduce_flats [label="reduce_flats", tooltip="Reduce the run's flats (BCKGD_SUBTED) one at a time: the field mask from the\nbrightest (last) file, then per file the mean flux in the mask and its standard\nerror, and the block mean / standard error maps.\n\nOUTPUTS:\n- PhotRunResult, with exposure, flux, flux_sigma, block_means, block_sigmas"];
   backbone_img_rad_07_phot_plot_run [label="plot_run", tooltip="FYI plots in result.results_dir: METIS-2883 the B/mean - 1 block map; METIS-3300\nthe flux error per step (with the limit band) and the pattern-change map of the\nworst step; METIS-3291 S_empirical vs. S_perfect * alpha_fcn and the RSRF.\n\nOUTPUTS:\n- list[str]: written plot files"];
   backbone_img_rad_07_phot_log_test_outcome [label="log_test_outcome", tooltip="Log the outcome of the run's requirement (as decided by metis_2883_check or\nmetis_3300_check) and compare it with the injected truth (EXPECTED); a NOT\nEVALUATED verdict (METIS-2594, METIS-3291) is not compared.\n\nOUTPUTS:\n- PhotRunResult, with verdict_overall and consistent set"];
+  backbone_img_rad_07_phot_characterization_product [label="characterization_product", tooltip="The run's characterization data product (modules/characterization.py): the\nrun's scalar quantities (summary) and, per requirement, METIS-2883 the\nflat's relative block map (FLAT_MAP), METIS-3300 the flux steps (STEPS) and the\npattern change map of the worst step (PATTERN_CHANGE), METIS-3291 the measured\nRSRF per detector row (RSRF).\n\nOUTPUTS:\n- str: the written FITS file"];
   backbone_img_rad_07_phot_log_summary [label="log_summary", tooltip="Log a table of all runs (requirement, instrument, case, verdict, expected,\nconsistency with the injected truth); METIS-2594 is NOT EVALUATED (no SIM data).\n\nOUTPUTS:\n- int: number of runs inconsistent with the injected truth"];
   subgraph cluster_PhotRunResult {
     label="PhotRunResult (backbone_img_rad_07_phot)";
@@ -81,6 +82,23 @@ digraph dataflow {
   f_limits -> backbone_img_rad_07_phot_log_test_outcome [color="#888888", style=dashed];
   f_verdicts -> backbone_img_rad_07_phot_log_test_outcome [color="#888888", style=dashed];
   f_headers -> backbone_img_rad_07_phot_log_test_outcome [color="#888888", style=dashed];
+  f_measured -> backbone_img_rad_07_phot_characterization_product [color="#888888", style=dashed];
+  f_sigma -> backbone_img_rad_07_phot_characterization_product [color="#888888", style=dashed];
+  f_verdicts -> backbone_img_rad_07_phot_characterization_product [color="#888888", style=dashed];
+  f_limits -> backbone_img_rad_07_phot_characterization_product [color="#888888", style=dashed];
+  f_analysis_cfg -> backbone_img_rad_07_phot_characterization_product [color="#888888", style=dashed];
+  f_req_id -> backbone_img_rad_07_phot_characterization_product [color="#888888", style=dashed];
+  f_block_means -> backbone_img_rad_07_phot_characterization_product [color="#888888", style=dashed];
+  f_block_sigmas -> backbone_img_rad_07_phot_characterization_product [color="#888888", style=dashed];
+  f_flux -> backbone_img_rad_07_phot_characterization_product [color="#888888", style=dashed];
+  f_flux_sigma -> backbone_img_rad_07_phot_characterization_product [color="#888888", style=dashed];
+  f_exposure -> backbone_img_rad_07_phot_characterization_product [color="#888888", style=dashed];
+  f_rsrf -> backbone_img_rad_07_phot_characterization_product [color="#888888", style=dashed];
+  f_results_dir -> backbone_img_rad_07_phot_characterization_product [color="#888888", style=dashed];
+  f_run_name -> backbone_img_rad_07_phot_characterization_product [color="#888888", style=dashed];
+  f_headers -> backbone_img_rad_07_phot_characterization_product [color="#888888", style=dashed];
+  f_file_names -> backbone_img_rad_07_phot_characterization_product [color="#888888", style=dashed];
+  f_instrument -> backbone_img_rad_07_phot_characterization_product [color="#888888", style=dashed];
   f_req_id -> backbone_img_rad_07_phot_log_summary [color="#888888", style=dashed];
   f_instrument -> backbone_img_rad_07_phot_log_summary [color="#888888", style=dashed];
   f_case -> backbone_img_rad_07_phot_log_summary [color="#888888", style=dashed];

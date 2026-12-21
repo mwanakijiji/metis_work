@@ -34,7 +34,7 @@ from astropy.io import fits
 from astropy.time import Time
 from pipeline_registry import CLUSTER_OPTOMECH, COLOR_OPTOMECH, pipeline_stage
 
-from . import analysis_common
+from . import analysis_common, characterization
 from .psf_grid_prep import load_fits_data
 
 REQUIREMENTS = ("METIS-5422",)  # METIS-1230: SIM is a stub
@@ -449,6 +449,103 @@ def plot_run(result):
     plt.close(fig)
     logging.info("Saved %s", file_name)
     return [file_name]
+
+
+@pipeline_stage(
+    name="img_opt_05_characterization",
+    depends_on=("img_opt_05_metis_5422_check",),
+    cluster=CLUSTER_OPTOMECH,
+    cluster_color=COLOR_OPTOMECH,
+    label="Characterization product (pupil RMS motion, per-frame centres)",
+)
+def characterization_product(result):
+    """
+    The run's characterization data product (modules/characterization.py): the
+    sequence's RMS pupil motion (summary) and per frame its time, pupil centre,
+    offset from the mean and radius (FRAMES).
+
+    OUTPUTS:
+    - str: the written FITS file
+    """
+    limtype = result.measured.get("limtype", "")
+    specs = {
+        "position_rms": {
+            "description": "2D RMS of the pupil centres about their mean, debiased "
+            f"for the measurement noise, on sky (tested against the {limtype})",
+            "unit": "mas",
+            "req_id": result.req_id,
+            "limit": ("<=", "position_rms"),
+        },
+        "position_rms_raw": {
+            "description": "2D RMS of the pupil centres, not debiased",
+            "unit": "mas",
+        },
+        "offset_error_max_px": {
+            "description": "max |measured - injected offset| over the frames (SIM "
+            "cross-check)",
+            "unit": "pix",
+        },
+    }
+    quantities = characterization.quantities_from(
+        result.measured,
+        result.sigma,
+        specs,
+        verdicts=result.verdicts,
+        limits=result.limits,
+    )
+    quantities.append(
+        characterization.quantity(
+            "n_frames", len(result.file_names), "frames in the sequence"
+        )
+    )
+    extra = []
+    if result.centres is not None:
+        offsets = result.measured.get("offsets_mas")
+        offsets = (
+            np.full(result.centres.shape, np.nan)
+            if offsets is None
+            else np.asarray(offsets)
+        )
+        extra.append(
+            characterization.table_hdu(
+                "FRAMES",
+                [
+                    ("time", result.times, "s", "since the first frame (DATE-OBS)"),
+                    ("x", result.centres[:, 0], "pix", "pupil centre x (0-based)"),
+                    ("y", result.centres[:, 1], "pix", "pupil centre y (0-based)"),
+                    ("x_err", result.centre_sigmas[:, 0], "pix", "noise of x"),
+                    ("y_err", result.centre_sigmas[:, 1], "pix", "noise of y"),
+                    ("dx", offsets[:, 0], "mas", "x offset from the mean, on sky"),
+                    ("dy", offsets[:, 1], "mas", "y offset from the mean, on sky"),
+                    ("radius", result.radii, "pix", "pupil radius"),
+                ],
+                comments=(
+                    "One row per frame of the pupil-image sequence (BCKGD_SUBTED): "
+                    "the centroid of the pupil's clipped coverage map.",
+                ),
+            )
+        )
+    return characterization.write_characterization(
+        result.results_dir,
+        "IMG-OPT-05",
+        result.run_name,
+        quantities,
+        sim_header=result.headers[0],
+        input_files=result.file_names,
+        extra_hdus=extra,
+        cards=(
+            ("REQ", result.req_id, "Requirement of the run"),
+            ("INSTRUM", result.instrument, "Instrument (WCU mode)"),
+            ("TIMESCAL", float(result.timescale_s), "Timescale of the sequence s"),
+            ("PIXSCALE", float(result.pix_scale), "Pixel scale mas"),
+            ("LIMTYPE", str(limtype), "Limit tested: requirement or goal"),
+        ),
+        comments=(
+            "IMG-OPT-05 optomechanical stability: RMS motion of the pupil image "
+            "over a sequence of frames (METIS-5422).",
+        ),
+        verdicts={result.req_id: result.verdicts.get(result.req_id, "NOT EVALUATED")},
+    )
 
 
 @pipeline_stage(

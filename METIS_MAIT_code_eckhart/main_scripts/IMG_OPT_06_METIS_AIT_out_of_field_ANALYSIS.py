@@ -1,6 +1,10 @@
 """
 Analyze the simulated (or real) data for the IMG-OPT-06 out-of-field stray
 light test.
+
+Each run also writes a characterization data product, what the run measured
+(characterization_IMG-OPT-06_<run>.fits and its generated README .md, in the results
+directory; modules/characterization.py).
 """
 
 import datetime
@@ -190,6 +194,9 @@ def main():
 
         # pass/fail of each requirement
         oof.log_test_outcome(result)
+
+        # characterization data product (FITS + generated README)
+        oof.characterization_product(result)
 
 
 if __name__ == "__main__":

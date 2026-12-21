@@ -28,7 +28,7 @@ from scipy import ndimage
 from skimage.feature import peak_local_max
 from skimage.segmentation import active_contour
 
-from . import config_common, helpers, psf_grid_prep
+from . import characterization, config_common, helpers, psf_grid_prep
 
 # flow-chart cluster for the stages shared by IMG-OPT-04 and -06 (no '/' in the label:
 # it becomes part of a Graphviz subgraph name)
@@ -1484,3 +1484,110 @@ def stray_light_segmentation_combined(
     result_obj.final_label_map = combo["final_label_map"]
 
     return result_obj
+
+
+def characterization_parts(result_obj):
+    """
+    The parts of a characterization data product (modules/characterization.py) that
+    IMG-OPT-04 and IMG-OPT-06 share: summary rows of the PSF, background and stray
+    light regions, the REGIONS table, the SEGMENT_MAP label map and primary cards.
+
+    OUTPUTS:
+    - list of dict: quantity() rows
+    - list of HDUs: REGIONS (if any region), SEGMENT_MAP (if segmented)
+    - tuple of (key, value, comment): primary cards
+    """
+    q = characterization.quantity
+    regions = list(result_obj.regions or [])
+    cen = result_obj.centroids or {}
+    # IMG-OPT-04 sets psf_max, IMG-OPT-06 its own psf_peak
+    psf_max = result_obj.psf_max
+    if psf_max is None:
+        psf_max = getattr(result_obj, "psf_peak", None)
+    quantities = [
+        q("psf_peak", psf_max, "peak of the real PSF (BCKGD_SUBTED)", unit="adu"),
+        q(
+            "psf_x",
+            cen.get("x_center_pix_fullarray_normsamp"),
+            "PSF centroid x (2-pass, 0-based)",
+            unit="pix",
+        ),
+        q(
+            "psf_y",
+            cen.get("y_center_pix_fullarray_normsamp"),
+            "PSF centroid y (2-pass, 0-based)",
+            unit="pix",
+        ),
+        q(
+            "background_rms",
+            result_obj.background_rms,
+            "per-pixel rms outside the PSF mask and the stray light regions",
+            unit="adu",
+        ),
+        q("n_regions", len(regions), "stray light regions segmented"),
+    ]
+    hdus = []
+    if regions:
+
+        def col(name):
+            return np.array(
+                [
+                    np.nan if getattr(r, name) is None else float(getattr(r, name))
+                    for r in regions
+                ]
+            )
+
+        peak = col("peak_irradiance")
+        columns = [
+            ("label", col("label").astype(int), "", "region label (SEGMENT_MAP)"),
+            ("area", col("area_pix").astype(int), "pix", "region area"),
+            ("r_equiv", col("spatial_scale"), "pix", "radius of the equal-area circle"),
+            ("peak", peak, "adu", "peak irradiance in the region"),
+            ("total_flux", col("total_flux"), "adu", "summed flux of the region"),
+            (
+                "surface_brightness",
+                col("surface_brightness"),
+                "adu / pix",
+                "mean flux per pixel",
+            ),
+            (
+                "limit_9522",
+                col("metis_9522_limit"),
+                "adu",
+                "METIS-9522 limit on total_flux: 3-sigma of the noise of a sum over "
+                "the same area",
+            ),
+        ]
+        if psf_max:
+            columns.append(("peak_frac", peak / psf_max, "", "peak / PSF peak"))
+        hdus.append(
+            characterization.table_hdu(
+                "REGIONS",
+                columns,
+                comments=(
+                    "One row per stray light region left after masking the real PSF "
+                    "(segmentation: weighted vote of several methods).",
+                ),
+            )
+        )
+    if result_obj.segment_map is not None:
+        hdus.append(
+            characterization.image_hdu(
+                "SEGMENT_MAP",
+                result_obj.segment_map,
+                "",
+                comments=("Stray light region labels (0: none; label as in REGIONS).",),
+                # labels are few: int16 halves the file (a full frame)
+                dtype=(
+                    np.int16
+                    if int(result_obj.segment_map.max(initial=0)) < 2**15
+                    else np.int32
+                ),
+            )
+        )
+    cards = (
+        ("FILTER", str(result_obj.filter_name), "Filter"),
+        ("DETECTOR", str(result_obj.detector), "Detector"),
+        ("SEGMETH", str(result_obj.segmentation_method or ""), "Segmentation method"),
+    )
+    return quantities, hdus, cards

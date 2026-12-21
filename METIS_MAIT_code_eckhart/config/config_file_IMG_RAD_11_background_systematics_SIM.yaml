@@ -1,37 +1,81 @@
-# Scenario for IMG_RAD_11_background_systematics_w_chopper_SIM.py (STUB): one entry per
+# Scenario for IMG_RAD_11_background_systematics_w_chopper_SIM.py: one entry per
 # requirement. Format and options: see modules/sim_common.py and
 # config_file_IMG_RAD_07_phot_performance_SIM.yaml.
-# Files (once implemented): data/IMG_RAD_11_background_systematics_simmed_data/
-#   IMG_RAD_11_<requirement>_<instrument>_<case>.fits
+# Files: data/IMG_RAD_11_background_systematics_simmed_data/
+#   IMG_RAD_11_<requirement>_<instrument>_<case>_chop<N>.fits (N = 1-4, the chop
+#   positions in order around a square)
 #
-# The requirement text(s) of the IMG-RAD-11 test description and the WCU set-ups
-# (focal- and pupil-plane masks, chopper positions) are not known yet (null = TBD), so
-# nothing is simulated.
+# Chopping is emulated by shifting the WCU pinhole to each chop position (one readout
+# per position); see the SIM's docstring.
 
+# WCU pinhole set-ups (as IMG-RAD-09's Lp_PPS-CFO2 and N2_SPM-N): with the pinhole at
+# mindit, Lp ND_OD2 peaks at ~0.11 sat; N2 needs ND_OD1 (without ND the background
+# alone saturates). dit: starting value (the detector's minimum DIT), shortened by
+# run_scenario if the raw frame peaks > 0.8 sat. ndit: frames averaged per readout
+# (ScopeSim averages over NDIT), for a higher S/N of the PSF and the background.
 instruments:
-  LM: # LM (HAWAII-2RG, fast mode)
-    fp_mask: null # TBD
-    pp_mask: null # TBD
-    obs_filter: Lp # placeholder
-    nd_filter: null
+  Lp: # LM (HAWAII-2RG, fast mode)
+    fp_mask: pinhole_lm
+    pp_mask: PPS-CFO2
+    psf_kernel: null # -> PPS-CFO2_WCU
+    obs_filter: Lp
+    nd_filter: ND_OD2
     obs_mode: wcu_img_lm
-    dit: 0.04 # s; placeholder (mindit of the fast mode)
-    ndit: 1
+    dit: 0.04 # s; mindit of the fast mode
+    ndit: 50
     intrapixel_capacitance: true
-  N: # N (GeoSnap, high-capacity mode)
-    fp_mask: null # TBD
-    pp_mask: null # TBD
-    obs_filter: N2 # placeholder
-    nd_filter: null
+  N2: # N (GeoSnap, high-capacity mode)
+    fp_mask: pinhole_n
+    pp_mask: SPM-N
+    psf_kernel: SPM-N
+    obs_filter: N2
+    nd_filter: ND_OD1
     obs_mode: wcu_img_n
-    dit: 0.011 # s; placeholder (mindit of the high-capacity mode)
-    ndit: 1
+    dit: 0.011 # s; mindit of the high-capacity mode
+    ndit: 50
     intrapixel_capacitance: true
 
 requirements:
 
-  RAD-11-TBD:
-    simulate: false
-    req_id: IMG-RAD-11 background systematics with chopper (ID TBD)
-    description: TBD (requirement text of the IMG-RAD-11 test description)
-    reason: requirement text TBD; focal- and pupil-plane masks and chopper set-up TBD
+  METIS-1098:
+    simulate: true
+    req_id: METIS-1098
+    description: >-
+      METIS shall be able to perform offsets using the internal chopper, with an
+      "amplitude" (=distance from the central position) and a "throw" (= distance
+      between two consecutive positions) of up to >=5 arcsec.
+    # chop pattern: a square whose side is the throw (positions 1-4 around it); the
+    # ANALYSIS judges the smallest throw (the amplitude, side / sqrt(2), is reported)
+    limit:
+      throw:
+        value: 4.9 # 5.0 arcsec with a 0.1 arcsec tolerance
+        pass_if: ">="
+        unit: arcsec (distance between consecutive chop positions)
+    cases:
+      pass: {inject: {throw: 5.5}}
+      near: {inject: {throw: 5.0}} # nominal 5" (within the 0.1" tolerance: PASS)
+      fail: {inject: {throw: 4.0}}
+
+  METIS-5481:
+    simulate: true
+    req_id: METIS-5481
+    description: >-
+      METIS shall allow to measure and to subtract the thermal background from the
+      atmosphere, the telescope and the instrument.
+    # frames without PSF (BB aperture closed) at the four chop positions of a square
+    # of side chop_side_arcsec; a background tilt is injected into the frames at
+    # gradient_positions, so that residual_frac = max |block median of a chop-pair
+    # difference| / background level is the injected value (active region and
+    # block_px from img_rad_11 in
+    # config_file_IMG_RAD_11_background_systematics_observing.yaml, as the ANALYSIS)
+    chop_side_arcsec: 5.0
+    gradient_positions: [2]
+    limit_is_placeholder: true
+    limit:
+      residual_frac:
+        value: 1.0e-3 # PLACEHOLDER
+        pass_if: "<="
+        unit: fraction of the background level
+    cases:
+      pass: {inject: {residual_frac: 3.0e-4}}
+      fail: {inject: {residual_frac: 3.0e-3}}

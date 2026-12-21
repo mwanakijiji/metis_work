@@ -17,6 +17,10 @@ backbone_img_rad_08_point.slope_stability_check and logged per run, with its
 consistency with the injected truth, in log_test_outcome; log_summary tabulates the
 runs. FYI plots of the slopes: results/IMG_RAD_08_point_vs_extended_slope_analysis_
 results/slopes_<case>.png and slopes_summary.png.
+
+Each run also writes a characterization data product, what the run measured
+(characterization_IMG-RAD-08_<run>.fits and its generated README .md, in the results
+directory; modules/characterization.py).
 """
 
 import datetime
@@ -72,6 +76,8 @@ def main():
         result = slope.fit_slopes(result)
         result = slope.slope_stability_check(result)
         slope.plot_run(result)
+        # characterization data product (FITS + generated README)
+        slope.characterization_product(result)
         results.append(slope.log_test_outcome(result))
 
     slope.plot_summary(results, results[0].results_dir if results else stem)

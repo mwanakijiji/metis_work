@@ -57,7 +57,7 @@ from photutils.centroids import centroid_com
 from pipeline_registry import CLUSTER_PTEXT, COLOR_PTEXT, pipeline_stage
 from scipy.ndimage import gaussian_filter
 
-from . import analysis_common
+from . import analysis_common, characterization
 from .config_common import nd_filter_transmission
 from .psf_grid_prep import load_fits_data
 
@@ -629,6 +629,156 @@ def plot_summary(results, results_dir):
     plt.close(fig)
     logging.info("Saved %s", file_name)
     return file_name
+
+
+@pipeline_stage(
+    name="rad_08_characterization",
+    depends_on=("rad_08_slope_stability_check",),
+    cluster=CLUSTER_PTEXT,
+    cluster_color=COLOR_PTEXT,
+    label="Characterization product (slopes, per-filter photometry)",
+)
+def characterization_product(result):
+    """
+    The run's characterization data product (modules/characterization.py): the
+    slopes and the requirement's quantity (summary), the per-filter photometry of
+    both sources (FILTERS table).
+
+    OUTPUTS:
+    - str: the written FITS file
+    """
+    q = characterization.quantity
+    m, s = result.measured, result.sigma
+    limit = result.limits.get("slope_rel_diff")
+    quantities = [
+        q(
+            "slope_rel_diff",
+            m.get("slope_rel_diff"),
+            "|slope_extended / slope_point - 1| = |s_extended - s_point| / alpha",
+            sigma=s.get("slope_rel_diff"),
+            req_id=REQ_ID,
+            limit=f"<= {limit}" if limit is not None else "",
+            verdict=result.verdicts.get(REQ_ID, ""),
+        ),
+        q(
+            "slope_diff",
+            m.get("slope_diff"),
+            "s_extended - s_point: slope of ln(flat rate / pinhole rate) vs. "
+            "ln(lambda_c)",
+            sigma=s.get("slope_diff"),
+        ),
+        q(
+            "alpha",
+            m.get("alpha"),
+            "intrinsic segment slope of the sources, d ln f_nu / d ln lambda "
+            "(SLOPE_PT card)",
+        ),
+        q(
+            "slope_extended_corrected",
+            m.get("slope_extended_corrected"),
+            "extended source's slope corrected for the intrinsic spectrum (point "
+            "source as calibrator): alpha + slope_diff",
+            sigma=s.get("slope_diff"),
+        ),
+        q(
+            "s_point",
+            m.get("s_point"),
+            "instrumental slope of the pinhole rates (incl. the filters' response)",
+        ),
+        q(
+            "s_extended",
+            m.get("s_extended"),
+            "instrumental slope of the flat rates (incl. the filters' response)",
+        ),
+        q("n_filters", len(result.filters), "filters in the segment"),
+    ]
+
+    def col(data, key):
+        return np.array([float(data[f].get(key, np.nan)) for f in result.filters])
+
+    pt, ext = result.point, result.extended
+    table = characterization.table_hdu(
+        "FILTERS",
+        [
+            ("filter", np.array(result.filters, dtype=str), "", "filter name"),
+            (
+                "lambda_c",
+                np.array([result.lam_c_m[f] * 1e6 for f in result.filters]),
+                "um",
+                "central wavelength",
+            ),
+            (
+                "x_pinhole",
+                np.array([pt[f]["xy"][0] for f in result.filters]),
+                "pix",
+                "pinhole centroid x (0-based)",
+            ),
+            (
+                "y_pinhole",
+                np.array([pt[f]["xy"][1] for f in result.filters]),
+                "pix",
+                "pinhole centroid y (0-based)",
+            ),
+            ("flux_point", col(pt, "flux"), "adu", "pinhole aperture flux"),
+            (
+                "ap_frac",
+                col(pt, "ap_frac"),
+                "",
+                "aperture fraction of the PSF kernel (aperture correction)",
+            ),
+            (
+                "rate_point",
+                col(pt, "rate"),
+                "adu / s",
+                "pinhole flux / ap_frac / (DIT x ND x BB_APER)",
+            ),
+            ("rate_point_err", col(pt, "sigma"), "adu / s", "noise of rate_point"),
+            ("mean_ext", col(ext, "mean"), "adu / pix", "flat mean in the aperture"),
+            (
+                "rate_ext",
+                col(ext, "rate"),
+                "adu / (pix s)",
+                "flat mean / (DIT x ND x BB_APER)",
+            ),
+            ("rate_ext_err", col(ext, "sigma"), "adu / (pix s)", "noise of rate_ext"),
+            (
+                "ratio",
+                col(ext, "rate") / col(pt, "rate"),
+                "1 / pix",
+                "rate_ext / rate_point (its log-log slope is slope_diff)",
+            ),
+        ],
+        comments=(
+            "One row per filter of the segment: the WCU pinhole's aperture-corrected "
+            "photometry and the WCU flat's level in the same aperture, as rates.",
+        ),
+    )
+    first = result.point_files[result.filters[0]] if result.filters else ""
+    return characterization.write_characterization(
+        result.results_dir,
+        "IMG-RAD-08",
+        result.run_name,
+        quantities,
+        sim_header=result.header,
+        input_files=[result.point_files[f] for f in result.filters]
+        + [result.extended_files[f] for f in result.filters],
+        extra_hdus=(table,),
+        cards=(
+            ("FILTERS", ",".join(result.filters), "Filters of the segment"),
+            ("R_AP", float(result.analysis_cfg["r_ap_px"]), "Aperture radius pix"),
+            (
+                "PSF_KERN",
+                str(fits.getval(first, "PSF_KERN") if first else ""),
+                "PSF kernel (aperture correction)",
+            ),
+        ),
+        comments=(
+            "IMG-RAD-08 point vs. extended spectral slope: WCU pinhole (point) and "
+            "WCU flat (extended) through the filters of a segment; the slope "
+            "difference is measured from their rate ratio, so the instrument's "
+            "per-filter response cancels.",
+        ),
+    )
 
 
 @pipeline_stage(

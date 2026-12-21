@@ -39,6 +39,10 @@ config/config_file_LSS_OPT_09_wavelength_calibration_data_states.yaml; parameter
 limits in config/config_file_LSS_OPT_09_wavelength_calibration_observing.yaml. Plots
 go to results/LSS_OPT_09_wavelength_calibration_analysis_results/; verdicts per run
 and a summary table to the log.
+
+Each run also writes a characterization data product, what the run measured
+(characterization_LSS-OPT-09_<run>.fits and its generated README .md, in the results
+directory; modules/characterization.py).
 """
 
 import datetime
@@ -97,6 +101,8 @@ def main():
         # error <= 1/5 resolution element (METIS-1360); goal; S/N >= 50
         result = wav.metis_1360_check(result)
         wav.plot_run(result)
+        # characterization data product (FITS + generated README)
+        wav.characterization_product(result)
 
         # outcome of the run
         results.append(wav.log_test_outcome(result))

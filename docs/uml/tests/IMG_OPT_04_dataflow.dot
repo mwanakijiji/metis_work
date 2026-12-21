@@ -19,6 +19,7 @@ digraph dataflow {
   backbone_img_opt_04_stray_light_metis_1189_1429_check [label="metis_1189_1429_check", tooltip="Decide METIS-1189 (stray light < 0.1% of the peak irradiance in the IMG focal\nplanes) and METIS-1429 (< 0.04% in the IMG-LM and IMG-N detector planes): the peak\nirradiance of every stray light region is below METIS_1189_1429_PEAK_FRAC (the\nstricter 0.04%) of the PSF peak. No stray light regions: PASS.\n\nINPUTS:\n- result_obj (StrayLightResult): from stray_light_brightness_spectrum (regions,\n  psf_max)\n\nOUTPUTS:\n- result_obj (StrayLightResult), with pass_metis_1189_1429 set"];
   backbone_img_opt_04_stray_light_metis_9522_check [label="metis_9522_check", tooltip="Decide METIS-9522: the total flux of every stray light region is below 3-sigma of\nthe background noise of the summed flux over the region's area (i.e. for its\nspatial scale; StrayLightRegion.metis_9522_limit). No stray light regions: PASS.\n\nINPUTS:\n- result_obj (StrayLightResult): from stray_light_brightness_spectrum (regions,\n  with metis_9522_limit)\n\nOUTPUTS:\n- result_obj (StrayLightResult), with pass_metis_9522 set"];
   backbone_img_opt_04_stray_light_log_test_outcome [label="log_test_outcome", tooltip="Log the outcome of each IMG-OPT-04 requirement (as decided by metis_1189_1429_check\nand metis_9522_check) and of the whole test: PASS if both pass, else FAIL.\n\nINPUTS:\n- result_obj (StrayLightResult): with pass_metis_1189_1429 and pass_metis_9522 set\n\nOUTPUTS:\n- result_obj (StrayLightResult), with verdict_overall set"];
+  backbone_img_opt_04_stray_light_characterization_product [label="characterization_product", tooltip="The run's characterization data product (modules/characterization.py): the PSF,\nbackground and the stray light regions' worst cases vs. the requirements\n(summary), the regions (REGIONS) and their label map (SEGMENT_MAP)\n(stray_light_common.characterization_parts).\n\nINPUTS:\n- result_obj (StrayLightResult): with the verdicts set (log_test_outcome)\n- sim_header (fits.Header or None): primary header of the analysed file\n\nOUTPUTS:\n- str: the written FITS file"];
   subgraph cluster_StrayLightResult {
     label="StrayLightResult (stray_light_common)";
     style=filled; fillcolor="#fde3e3"; color="#999999";
@@ -93,4 +94,9 @@ digraph dataflow {
   f_pass_metis_9522 -> backbone_img_opt_04_stray_light_log_test_outcome [color="#888888", style=dashed];
   f_file_absname -> backbone_img_opt_04_stray_light_log_test_outcome [color="#888888", style=dashed];
   f_regions -> backbone_img_opt_04_stray_light_log_test_outcome [color="#888888", style=dashed];
+  f_regions -> backbone_img_opt_04_stray_light_characterization_product [color="#888888", style=dashed];
+  f_pass_metis_1189_1429 -> backbone_img_opt_04_stray_light_characterization_product [color="#888888", style=dashed];
+  f_psf_max -> backbone_img_opt_04_stray_light_characterization_product [color="#888888", style=dashed];
+  f_pass_metis_9522 -> backbone_img_opt_04_stray_light_characterization_product [color="#888888", style=dashed];
+  f_file_absname -> backbone_img_opt_04_stray_light_characterization_product [color="#888888", style=dashed];
 }

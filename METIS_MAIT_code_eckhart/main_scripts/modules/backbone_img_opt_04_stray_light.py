@@ -17,6 +17,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 from pipeline_registry import CLUSTER_STRAY, COLOR_STRAY, pipeline_stage
 
+from . import characterization
 from . import stray_light_common as slc
 
 # where IMG-OPT-04 analysis plots are written
@@ -512,6 +513,83 @@ def log_test_outcome(result_obj):
     logging.info("--------------------------------------------------")
 
     return result_obj
+
+
+def _verdict(passed):
+    return "" if passed is None else ("PASS" if passed else "FAIL")
+
+
+@pipeline_stage(
+    name="img_04_characterization",
+    depends_on=("img_04_test_outcome",),
+    cluster=CLUSTER_STRAY,
+    cluster_color=COLOR_STRAY,
+    label="Characterization product (stray light regions, segment map)",
+)
+def characterization_product(result_obj, sim_header=None):
+    """
+    The run's characterization data product (modules/characterization.py): the PSF,
+    background and the stray light regions' worst cases vs. the requirements
+    (summary), the regions (REGIONS) and their label map (SEGMENT_MAP)
+    (stray_light_common.characterization_parts).
+
+    INPUTS:
+    - result_obj (StrayLightResult): with the verdicts set (log_test_outcome)
+    - sim_header (fits.Header or None): primary header of the analysed file
+
+    OUTPUTS:
+    - str: the written FITS file
+    """
+    quantities, hdus, cards = slc.characterization_parts(result_obj)
+    regions = result_obj.regions or []
+    q = characterization.quantity
+    v_1189 = _verdict(result_obj.pass_metis_1189_1429)
+    peak_frac = (
+        max(r.peak_irradiance for r in regions) / result_obj.psf_max
+        if regions and result_obj.psf_max
+        else 0.0
+    )
+    flux_ratio = max(
+        (r.total_flux / r.metis_9522_limit for r in regions if r.metis_9522_limit),
+        default=0.0,
+    )
+    for req in ("METIS-1189", "METIS-1429"):
+        quantities.append(
+            q(
+                f"max_peak_frac_{req[-4:]}",
+                peak_frac,
+                "max over the regions of peak irradiance / PSF peak (0: no region)",
+                req_id=req,
+                limit=f"< {METIS_1189_1429_PEAK_FRAC}",
+                verdict=v_1189,
+            )
+        )
+    quantities.append(
+        q(
+            "max_flux_over_limit_9522",
+            flux_ratio,
+            "max over the regions of total flux / its METIS-9522 limit (3-sigma of "
+            "the noise of a sum over the same area; 0: no region)",
+            req_id="METIS-9522",
+            limit="< 1",
+            verdict=_verdict(result_obj.pass_metis_9522),
+        )
+    )
+    return characterization.write_characterization(
+        slc.results_dir_of(result_obj),
+        "IMG-OPT-04",
+        slc.fits_stem_of(result_obj),
+        quantities,
+        sim_header=sim_header,
+        input_files=(result_obj.file_absname,),
+        extra_hdus=hdus,
+        cards=cards,
+        comments=(
+            "IMG-OPT-04 in-field stray light: the light left after masking the real "
+            "PSF, segmented into regions, compared with the PSF peak (METIS-1189, "
+            "-1429) and the background noise for each region's area (METIS-9522).",
+        ),
+    )
 
 
 def make_random_contiguous_stray_light(

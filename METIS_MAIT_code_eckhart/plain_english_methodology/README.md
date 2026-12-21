@@ -16,7 +16,7 @@ has one file per test: each test has a `*_SIM.py` script and, usually, an
 | [IMG-RAD-07](IMG_RAD_07_photometric_performance.md) | Flat fields, flux steps, spectral response | yes | yes |
 | [IMG-RAD-08](IMG_RAD_08_point_vs_extended_slope.md) | Colour (spectral slope) of point vs. extended sources | yes | not written yet (empty file) |
 | [IMG-RAD-09](IMG_RAD_09_nominal_background.md) | Point-source sensitivity in a 10000 s exposure | yes | yes |
-| [IMG-RAD-11](IMG_RAD_11_background_systematics_chopper.md) | Background systematics with the chopper | stub | not written yet (empty file) |
+| [IMG-RAD-11](IMG_RAD_11_background_systematics_chopper.md) | Background subtraction with the chopper (chop throw, residual background) | yes (chopping emulated by moving the pinhole) | yes |
 | [LSS-RAD-12](LSS_RAD_12_imaging_filter_transmission.md) | Imager filter transmission (using the long slit) | yes | yes |
 
 ## The big picture

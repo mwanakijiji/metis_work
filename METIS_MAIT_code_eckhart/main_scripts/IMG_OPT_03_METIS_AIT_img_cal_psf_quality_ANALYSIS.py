@@ -1,5 +1,9 @@
 """
 Does some simple analysis of simulated images written out by the sim notebook.
+
+Each run also writes a characterization data product, what the run measured
+(characterization_IMG-OPT-03_<run>.fits and its generated README .md, in the results
+directory; modules/characterization.py).
 """
 
 import datetime
@@ -198,6 +202,8 @@ def main():
 
         # outcome of the whole test
         pq.log_test_outcome(run_result)
+        # characterization data product (FITS + generated README)
+        pq.characterization_product(run_result, state["results_write_dir"])
 
 
 if __name__ == "__main__":

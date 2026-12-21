@@ -53,11 +53,13 @@ from photutils.detection import DAOStarFinder
 from pipeline_registry import CLUSTER_LSS_FILT, COLOR_LSS_FILT, pipeline_stage
 from scipy.ndimage import gaussian_filter1d
 
-from . import analysis_common, rsrf_common
+from . import analysis_common, characterization, rsrf_common
 from .paths import irdb_dir
 from .psf_grid_prep import load_fits_data
 
 REQUIREMENTS = ("FILTER-RATIO", "METIS-3849", "METIS-2595", "METIS-2757")
+# binning of the in-band ratio map in the characterization product (RATIO_DEV)
+RATIO_DEV_BIN = 8
 
 
 @dataclass
@@ -788,6 +790,197 @@ def plot_run(result):
     plt.close(fig)
     logging.info("Saved %s", file_name)
     return file_name
+
+
+@pipeline_stage(
+    name="lss_rad_12_characterization",
+    depends_on=(
+        "lss_rad_12_filter_ratio_check",
+        "lss_rad_12_metis_3849_check",
+        "lss_rad_12_metis_2595_check",
+    ),
+    cluster=CLUSTER_LSS_FILT,
+    cluster_color=COLOR_LSS_FILT,
+    label="Characterization product (filter ratio per row, leakage, FoV spots)",
+)
+def characterization_product(result):  # pylint: disable=too-many-locals
+    """
+    The run's characterization data product (modules/characterization.py):
+    - ratio run: in-band deviation and out-of-band leakage (summary), the measured /
+      lab ratio's deviation per detector row (ROWS) and its 2D map (RATIO_DEV);
+    - FoV run: the photometric deviation (summary) and the photometry of the
+      pinhole-grid spots (SPOTS).
+
+    OUTPUTS:
+    - str: the written FITS file
+    """
+    cfg = result.analysis_cfg
+    narrow = isinstance(result, RatioRunResult) and result.filter in cfg.get(
+        "narrow_filters", ()
+    )
+    specs = {
+        "in_band_deviation": {
+            "description": "max over the in-band rows of |measured / lab filter "
+            "ratio - 1| (row mean over the slit pixels)",
+            "req_id": "FILTER-RATIO",
+            "limit": ("<=", "in_band_deviation"),
+        },
+        "in_band_deviation_median": {
+            "description": "median over the in-band rows of |measured / lab - 1|",
+        },
+        "leakage": {
+            "description": "out-of-band leakage: sum of the filter frame / sum of the "
+            "*_spec frame where the lab T_filter <= out_of_band_transmission",
+            "req_id": "METIS-3849",
+            "verdict": "METIS-3849 out_of_band",
+            "limit": ("<=", "leakage_narrow" if narrow else "leakage"),
+        },
+        "leakage_lab": {
+            "description": "the leakage expected from the lab curve over the same "
+            "pixels",
+        },
+        "leakage_red": {
+            "description": "leakage on the red side of the filter",
+            "req_id": "METIS-3849",
+            "verdict": "METIS-3849 red_side",
+            "limit": ("<=", "leakage_red"),
+        },
+        "red_edge_um": {"description": "start of the red side", "unit": "um"},
+        "n_in_band_px": {"description": "in-band slit pixels"},
+        "n_oob_px": {"description": "out-of-band slit pixels"},
+        "n_red_px": {"description": "red-side out-of-band pixels"},
+        "photometric_deviation": {
+            "description": "max (max - flux) / max over the pinhole-grid spots used "
+            "(within the FoV radius fraction, S/N >= min_snr)",
+            "req_id": "METIS-2595",
+            "limit": ("<=", "photometric_deviation"),
+        },
+        "median_snr": {"description": "median S/N of the spots used"},
+        "n_spots": {"description": "spots found"},
+        "n_used": {"description": "spots used"},
+    }
+    quantities = characterization.quantities_from(
+        result.measured,
+        result.sigma,
+        specs,
+        verdicts=result.verdicts,
+        limits=result.limits,
+    )
+    extra = []
+    if isinstance(result, RatioRunResult):
+        input_files = (result.file_name, result.spec_file_name)
+        cards = (
+            ("BANDSET", result.band, "Band"),
+            ("FILTER", result.filter, "Filter"),
+            ("SPECFILT", result.spec_filter, "The band's *_spec filter (reference)"),
+            ("NARROW", bool(narrow), "Narrow-filter leakage limit applies"),
+        )
+        if result.rows:
+            rows = result.rows
+            extra.append(
+                characterization.table_hdu(
+                    "ROWS",
+                    [
+                        ("row", np.arange(rows["lam"].size), "pix", "detector row"),
+                        (
+                            "lambda",
+                            rows["lam"],
+                            "um",
+                            "median wavelength of the row's slit pixels",
+                        ),
+                        (
+                            "deviation",
+                            rows["dev"],
+                            "",
+                            "mean measured / lab ratio - 1 over the row's in-band "
+                            "pixels"
+                            " (NaN: no in-band pixel)",
+                        ),
+                        (
+                            "deviation_err",
+                            rows["sem"],
+                            "",
+                            "standard error of deviation",
+                        ),
+                    ],
+                    comments=(
+                        f"Filter {result.filter} / {result.spec_filter} rate ratio "
+                        "measured vs. the lab transmission curves, per detector row "
+                        "(one wavelength per row).",
+                    ),
+                )
+            )
+        if "dev" in result.maps:
+            extra.append(
+                characterization.image_hdu(
+                    "RATIO_DEV",
+                    characterization.block_mean(result.maps["dev"], RATIO_DEV_BIN),
+                    "",
+                    comments=(
+                        "Measured / lab filter ratio - 1, in band, averaged over "
+                        f"{RATIO_DEV_BIN} x {RATIO_DEV_BIN} detector pixel blocks "
+                        "(NaN: no in-band pixel in the block).",
+                    ),
+                )
+            )
+        verdict_keys = ("FILTER-RATIO", "METIS-3849")
+    else:
+        input_files = (result.file_name,)
+        cards = (("FILTER", result.filter, "Filter (imaging frame)"),)
+        if result.spots:
+            sp = result.spots
+            extra.append(
+                characterization.table_hdu(
+                    "SPOTS",
+                    [
+                        ("x", sp["x"], "pix", "spot centre x (0-based)"),
+                        ("y", sp["y"], "pix", "spot centre y (0-based)"),
+                        (
+                            "r_frac",
+                            sp["r_frac"],
+                            "",
+                            "distance from the frame centre / half the frame size",
+                        ),
+                        ("flux", sp["flux"], "adu", "aperture flux"),
+                        ("flux_err", sp["sigma"], "adu", "noise of flux"),
+                        ("snr", sp["snr"], "", "flux / flux_err"),
+                        ("used", sp["used"], "", "used for METIS-2595"),
+                        (
+                            "rel_to_max",
+                            (
+                                sp["flux"] / np.max(sp["flux"][sp["used"]])
+                                if np.any(sp["used"])
+                                else np.full(sp["flux"].size, np.nan)
+                            ),
+                            "",
+                            "flux / the brightest used spot's",
+                        ),
+                    ],
+                    comments=(
+                        "Aperture photometry of the pinhole-grid spots across "
+                        "the imaging FoV (METIS-2595).",
+                    ),
+                )
+            )
+        verdict_keys = ("METIS-2595",)
+    return characterization.write_characterization(
+        result.results_dir,
+        "LSS-RAD-12",
+        result.run_name,
+        quantities,
+        sim_header=result.header,
+        input_files=input_files,
+        extra_hdus=extra,
+        cards=cards,
+        comments=(
+            "LSS-RAD-12 imaging filter transmission: imager filter curves measured on "
+            "long-slit frames (ratio runs) and photometric uniformity across the "
+            "imaging FoV (fov runs).",
+        ),
+        verdicts={
+            key: result.verdicts.get(key, "NOT EVALUATED") for key in verdict_keys
+        },
+    )
 
 
 @pipeline_stage(

@@ -60,6 +60,10 @@ config/config_file_LSS_RAD_12_filter_transmission_data_states.yaml; parameters a
 limits in config/config_file_LSS_RAD_12_filter_transmission_observing.yaml. Plots go to
 results/LSS_RAD_12_imaging_filter_transmission_analysis_results/; verdicts per run and
 a summary table to the log.
+
+Each run also writes a characterization data product, what the run measured
+(characterization_LSS-RAD-12_<run>.fits and its generated README .md, in the results
+directory; modules/characterization.py).
 """
 
 import datetime
@@ -120,6 +124,8 @@ def main():
             # photometry of the pinhole grid across the FoV
             result = filt.metis_2595_check(result)
         filt.plot_run(result)
+        # characterization data product (FITS + generated README)
+        filt.characterization_product(result)
 
         # outcome of the run
         results.append(filt.log_test_outcome(result))
