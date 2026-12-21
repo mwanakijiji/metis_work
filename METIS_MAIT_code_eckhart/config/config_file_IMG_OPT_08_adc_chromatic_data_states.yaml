@@ -1,0 +1,52 @@
+# IMG-OPT-08 ADC chromatic behaviour: analysis runs (data states)
+# Paths are relative to the project stem (METIS_MAIT_code_eckhart/), or absolute.
+# Each run inherits defaults; override only what differs.
+#
+# Files as written by IMG_OPT_08_adc_chromatic_behaviour_SIM.py
+# (config/config_file_IMG_OPT_08_adc_chromatic_SIM.yaml): one run per ADC frame (band,
+# ADC, case), each with its band's ADC-out baseline (baseline_file_abs). Cases: nominal
+# (each ADC exactly at its nominal displacement; METIS-2757 for the instrument as
+# simulated), pass / fail (residual injected; tests of the analysis, EXPECTED in the
+# header). adc_key: the ADC's entry in nominal_adc (observing config).
+
+defaults:
+  results_write_dir: results/IMG_OPT_08_adc_chromatic_analysis_results/
+  det_key: img_lm
+
+runs:
+  - {band: L, adc_key: adc_zd25, run_name: L_adc_zd25_nominal,
+     file_name_abs: data/IMG_OPT_08_adc_chromatic_simmed_data/IMG_OPT_08_METIS-2757_L_adc_zd25_nominal.fits,
+     baseline_file_abs: data/IMG_OPT_08_adc_chromatic_simmed_data/IMG_OPT_08_ADC-OUT_L_adc_out_reference.fits}
+  - {band: L, adc_key: adc_zd25, run_name: L_adc_zd25_pass,
+     file_name_abs: data/IMG_OPT_08_adc_chromatic_simmed_data/IMG_OPT_08_METIS-2757_L_adc_zd25_pass.fits,
+     baseline_file_abs: data/IMG_OPT_08_adc_chromatic_simmed_data/IMG_OPT_08_ADC-OUT_L_adc_out_reference.fits}
+  - {band: L, adc_key: adc_zd25, run_name: L_adc_zd25_fail,
+     file_name_abs: data/IMG_OPT_08_adc_chromatic_simmed_data/IMG_OPT_08_METIS-2757_L_adc_zd25_fail.fits,
+     baseline_file_abs: data/IMG_OPT_08_adc_chromatic_simmed_data/IMG_OPT_08_ADC-OUT_L_adc_out_reference.fits}
+  - {band: L, adc_key: adc_zd41, run_name: L_adc_zd41_nominal,
+     file_name_abs: data/IMG_OPT_08_adc_chromatic_simmed_data/IMG_OPT_08_METIS-2757_L_adc_zd41_nominal.fits,
+     baseline_file_abs: data/IMG_OPT_08_adc_chromatic_simmed_data/IMG_OPT_08_ADC-OUT_L_adc_out_reference.fits}
+  - {band: L, adc_key: adc_zd41, run_name: L_adc_zd41_pass,
+     file_name_abs: data/IMG_OPT_08_adc_chromatic_simmed_data/IMG_OPT_08_METIS-2757_L_adc_zd41_pass.fits,
+     baseline_file_abs: data/IMG_OPT_08_adc_chromatic_simmed_data/IMG_OPT_08_ADC-OUT_L_adc_out_reference.fits}
+  - {band: L, adc_key: adc_zd41, run_name: L_adc_zd41_fail,
+     file_name_abs: data/IMG_OPT_08_adc_chromatic_simmed_data/IMG_OPT_08_METIS-2757_L_adc_zd41_fail.fits,
+     baseline_file_abs: data/IMG_OPT_08_adc_chromatic_simmed_data/IMG_OPT_08_ADC-OUT_L_adc_out_reference.fits}
+  - {band: M, adc_key: adc_zd25, run_name: M_adc_zd25_nominal,
+     file_name_abs: data/IMG_OPT_08_adc_chromatic_simmed_data/IMG_OPT_08_METIS-2757_M_adc_zd25_nominal.fits,
+     baseline_file_abs: data/IMG_OPT_08_adc_chromatic_simmed_data/IMG_OPT_08_ADC-OUT_M_adc_out_reference.fits}
+  - {band: M, adc_key: adc_zd25, run_name: M_adc_zd25_pass,
+     file_name_abs: data/IMG_OPT_08_adc_chromatic_simmed_data/IMG_OPT_08_METIS-2757_M_adc_zd25_pass.fits,
+     baseline_file_abs: data/IMG_OPT_08_adc_chromatic_simmed_data/IMG_OPT_08_ADC-OUT_M_adc_out_reference.fits}
+  - {band: M, adc_key: adc_zd25, run_name: M_adc_zd25_fail,
+     file_name_abs: data/IMG_OPT_08_adc_chromatic_simmed_data/IMG_OPT_08_METIS-2757_M_adc_zd25_fail.fits,
+     baseline_file_abs: data/IMG_OPT_08_adc_chromatic_simmed_data/IMG_OPT_08_ADC-OUT_M_adc_out_reference.fits}
+  - {band: M, adc_key: adc_zd41, run_name: M_adc_zd41_nominal,
+     file_name_abs: data/IMG_OPT_08_adc_chromatic_simmed_data/IMG_OPT_08_METIS-2757_M_adc_zd41_nominal.fits,
+     baseline_file_abs: data/IMG_OPT_08_adc_chromatic_simmed_data/IMG_OPT_08_ADC-OUT_M_adc_out_reference.fits}
+  - {band: M, adc_key: adc_zd41, run_name: M_adc_zd41_pass,
+     file_name_abs: data/IMG_OPT_08_adc_chromatic_simmed_data/IMG_OPT_08_METIS-2757_M_adc_zd41_pass.fits,
+     baseline_file_abs: data/IMG_OPT_08_adc_chromatic_simmed_data/IMG_OPT_08_ADC-OUT_M_adc_out_reference.fits}
+  - {band: M, adc_key: adc_zd41, run_name: M_adc_zd41_fail,
+     file_name_abs: data/IMG_OPT_08_adc_chromatic_simmed_data/IMG_OPT_08_METIS-2757_M_adc_zd41_fail.fits,
+     baseline_file_abs: data/IMG_OPT_08_adc_chromatic_simmed_data/IMG_OPT_08_ADC-OUT_M_adc_out_reference.fits}

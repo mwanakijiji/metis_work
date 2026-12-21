@@ -228,6 +228,7 @@ def product_file_name(results_dir, test_id, run_name):
         "img_04_characterization",
         "img_opt_05_characterization",
         "img_06_characterization",
+        "img_opt_08_characterization",
         "img_rad_07_characterization",
         "rad_08_characterization",
         "img_rad_09_characterization",

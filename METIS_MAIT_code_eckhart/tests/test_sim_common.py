@@ -680,3 +680,59 @@ def test_lss_opt_09_scenario_covers_every_slit_once():
             if inst["band"] == band
         }
         assert got == slits, band
+
+
+@pytest.mark.parametrize("inj", [0.01, 0.08])
+def test_img_opt_08_injection_is_the_measured_residual(inj):
+    # IMG-OPT-08: displacement_per_row + shift_along_slit move the laser spots so that
+    # the residual from the nominal ADC displacement (mean removed) has rms / span =
+    # the injected residual_rms_frac, as metis_2757_check measures it
+    from modules import backbone_img_opt_08_adc_chromatic as adc
+
+    cfg = {
+        "smooth_px": 3,
+        "col_half_window_px": 10,
+        "row_half_window_px": 8,
+        "detect_nsigma": 10,
+        "min_sep_px": 50,
+        "match_tol_um": 0.01,
+    }
+    ny, nx, x0 = 500, 60, 30.2
+    rows = (60, 160, 260, 360, 460)
+    lam_rows = 3.0 + 2e-3 * np.arange(ny)
+    lams = [float(lam_rows[r]) for r in rows]
+    d_nom = [-0.7, -0.3, 0.0, 0.25, 0.45]
+    yy, xx = np.mgrid[0:ny, 0:nx]
+    frame = sum(
+        1e4 * np.exp(-0.5 * (((xx - x0) / 1.7) ** 2 + ((yy - r) / 1.7) ** 2))
+        for r in rows
+    )
+    span = float(np.ptp(d_nom))
+    shift = adc.displacement_per_row(lam_rows, lams, d_nom, inj, span, lams)
+    lam_map = np.repeat(lam_rows[:, None], nx, axis=1)
+    before = adc.measure_frame_spots(frame, lam_map, cfg, 1e6, 1)
+    after = adc.measure_frame_spots(
+        adc.shift_along_slit(frame, shift), lam_map, cfg, 1e6, 1
+    )
+    d_meas = [a["x"] - b["x"] for a, b in zip(after, before)]
+    measured = adc.residual_metric(d_meas, d_nom, span)[0]
+    assert measured == pytest.approx(inj, abs=1e-3)
+
+
+def test_img_opt_08_scenario_adc_out_baseline_per_band():
+    with open(
+        _ROOT / "config" / "config_file_IMG_OPT_08_adc_chromatic_SIM.yaml",
+        encoding="utf-8",
+    ) as file:
+        scenario = yaml.safe_load(file)
+    inst = scenario["instruments"]
+    reqs = scenario["requirements"]
+    for name in reqs["ADC-OUT"]["instruments"]:
+        assert inst[name]["adc_key"] == "adc_out"
+        assert inst[name]["properties"]["!OBS.adc"] is False
+    for name in reqs["METIS-2757"]["instruments"]:
+        assert inst[name]["adc_key"] in ("adc_zd25", "adc_zd41")
+        assert inst[name]["properties"]["!OBS.adc"] == "const_90"
+    bands_out = {inst[n]["band"] for n in reqs["ADC-OUT"]["instruments"]}
+    bands_adc = {inst[n]["band"] for n in reqs["METIS-2757"]["instruments"]}
+    assert bands_out == bands_adc == {"L", "M"}

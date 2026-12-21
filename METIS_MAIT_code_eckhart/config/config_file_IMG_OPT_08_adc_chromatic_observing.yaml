@@ -1,0 +1,109 @@
+# IMG-OPT-08 ADC chromatic behaviour: analysis parameters, limit and the nominal ADC
+# performance (PLACEHOLDER), merged on top of config_file_common_observing_params.yaml
+# (load_observing_config) by IMG_OPT_08_adc_chromatic_behaviour_ANALYSIS.py, and by the
+# SIM (which injects the nominal ADC displacement, and the same spot finding is used).
+
+img_opt_08:
+  # spots: the spot column is the peak of the column profile (boxcar smoothed over
+  # smooth_px); spectrum over columns within col_half_window_px of it; lines are its
+  # peaks > detect_nsigma x its noise, >= min_sep_px apart; each line's profile along
+  # the slit (rows within row_half_window_px summed) and along the rows fitted with a
+  # Gaussian + constant
+  smooth_px: 3
+  col_half_window_px: 10
+  row_half_window_px: 8
+  detect_nsigma: 10
+  min_sep_px: 50
+  # a spot matches an expected laser line (LASERS card) within match_tol_um; also the
+  # tolerance for matching nominal_adc wavelengths
+  match_tol_um: 0.01
+  # SIM: laser lines expected if inside the trace's wavelength range by >= this
+  laser_edge_um: 0.02
+  # e- / ADU per band, for the photon noise (LSS modes' default readout mode: H2RG
+  # slow 2.5; see saturation_adu_by_obs_mode)
+  gain_e_per_adu:
+    L: 2.5
+    M: 2.5
+  # fewer usable lines (in both frames and nominal_adc) -> INCONCLUSIVE
+  min_lines: 3
+  # Monte Carlo draws of the centroids (noise of the metric)
+  n_mc: 500
+  # PASS if metric + n_sigma x noise <= limit, FAIL if metric - n_sigma x noise >
+  # limit, else INCONCLUSIVE
+  n_sigma: 3
+  # raw readout max must be <= saturation_frac x saturation (as the SIM's MAX_RAW_FRAC)
+  saturation_frac: 0.8
+  limits:
+    METIS-2757:
+      residual_rms_frac: 0.03
+
+  # ------------------------------------------------------------------------------------
+  # NOMINAL ADC PERFORMANCE: PLACEHOLDER. The form of the real inputs is not known yet.
+  # Per band, per ADC key (adc_out: ADC out of the beam; adc_zd25 / adc_zd41: the ADCs
+  # conjugated to ZD 25 / 41 deg), the nominal location on the detector of each laser
+  # line's pinhole spot: lam_um, x_px (column, along the slit), y_px (row, along the
+  # dispersion). The analysis uses the nominal ADC displacement x_px(ADC) - x_px(adc_out)
+  # per line (absolute positions and y_px are only logged / tabulated).
+  # dispersion_span_px (optional, per ADC): denominator of the METIS-2757 metric (the
+  # dispersion the ADC is designed to correct); null -> max - min of the nominal
+  # displacement over the lines.
+  # How the placeholder numbers were made: adc_out x_px, y_px are the spot positions
+  # measured in a first IMG-OPT-08 SIM run (ADC out). ADC x_px = adc_out x_px -
+  # [R(lambda) - R(lambda_ref)] / 5.47 mas/px, with R the atmospheric refraction of
+  # scopesim.effects.shifts.atmospheric_refraction at ZD 25 / 41 deg, 7 C, RH 10%,
+  # 755 mbar (IRDB Armazones.yaml), lambda_ref = 3.55 um (L), 4.85 um (M); i.e. in
+  # Leiden (no atmosphere) the ADC adds the opposite of the dispersion it corrects, and
+  # the dispersion is assumed to be along the slit. ADC y_px = adc_out y_px.
+  # ------------------------------------------------------------------------------------
+  nominal_adc:
+    L:
+      adc_out:
+        lines:
+          - {lam_um: 2.95, x_px: 1024.50, y_px: 1801.0}
+          - {lam_um: 3.15, x_px: 1024.50, y_px: 1526.0}
+          - {lam_um: 3.39, x_px: 1024.50, y_px: 1199.0}
+          - {lam_um: 3.60, x_px: 1024.50, y_px: 915.0}
+          - {lam_um: 3.85, x_px: 1024.50, y_px: 579.0}
+          - {lam_um: 4.15, x_px: 1024.50, y_px: 177.0}
+      adc_zd25:
+        dispersion_span_px: null
+        lines:
+          - {lam_um: 2.95, x_px: 1023.7666, y_px: 1801.0}
+          - {lam_um: 3.15, x_px: 1024.0581, y_px: 1526.0}
+          - {lam_um: 3.39, x_px: 1024.3419, y_px: 1199.0}
+          - {lam_um: 3.60, x_px: 1024.5451, y_px: 915.0}
+          - {lam_um: 3.85, x_px: 1024.7450, y_px: 579.0}
+          - {lam_um: 4.15, x_px: 1024.9388, y_px: 177.0}
+      adc_zd41:
+        dispersion_span_px: null
+        lines:
+          - {lam_um: 2.95, x_px: 1023.1337, y_px: 1801.0}
+          - {lam_um: 3.15, x_px: 1023.6766, y_px: 1526.0}
+          - {lam_um: 3.39, x_px: 1024.2055, y_px: 1199.0}
+          - {lam_um: 3.60, x_px: 1024.5841, y_px: 915.0}
+          - {lam_um: 3.85, x_px: 1024.9564, y_px: 579.0}
+          - {lam_um: 4.15, x_px: 1025.3175, y_px: 177.0}
+    M:
+      adc_out:
+        lines:
+          - {lam_um: 4.55, x_px: 1024.50, y_px: 0.0}
+          - {lam_um: 4.70, x_px: 1024.50, y_px: 0.0}
+          - {lam_um: 4.85, x_px: 1024.50, y_px: 0.0}
+          - {lam_um: 5.00, x_px: 1024.50, y_px: 0.0}
+          - {lam_um: 5.15, x_px: 1024.50, y_px: 0.0}
+      adc_zd25:
+        dispersion_span_px: null
+        lines:
+          - {lam_um: 4.55, x_px: 1024.3807, y_px: 0.0}
+          - {lam_um: 4.70, x_px: 1024.4432, y_px: 0.0}
+          - {lam_um: 4.85, x_px: 1024.5000, y_px: 0.0}
+          - {lam_um: 5.00, x_px: 1024.5518, y_px: 0.0}
+          - {lam_um: 5.15, x_px: 1024.5991, y_px: 0.0}
+      adc_zd41:
+        dispersion_span_px: null
+        lines:
+          - {lam_um: 4.55, x_px: 1024.2777, y_px: 0.0}
+          - {lam_um: 4.70, x_px: 1024.3942, y_px: 0.0}
+          - {lam_um: 4.85, x_px: 1024.5000, y_px: 0.0}
+          - {lam_um: 5.00, x_px: 1024.5964, y_px: 0.0}
+          - {lam_um: 5.15, x_px: 1024.6846, y_px: 0.0}

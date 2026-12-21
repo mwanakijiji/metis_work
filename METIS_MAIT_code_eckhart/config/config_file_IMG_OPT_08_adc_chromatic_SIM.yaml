@@ -1,0 +1,154 @@
+# Scenario for IMG_OPT_08_adc_chromatic_behaviour_SIM.py: one entry per requirement.
+# Format and options: see modules/sim_common.py and
+# config_file_IMG_RAD_07_phot_performance_SIM.yaml.
+# Files: data/IMG_OPT_08_adc_chromatic_simmed_data/
+#   IMG_OPT_08_ADC-OUT_<band>_adc_out_reference.fits (ADC-out baselines) and
+#   IMG_OPT_08_METIS-2757_<band>_adc_zdNN_<case>.fits (case: nominal, pass, fail)
+#
+# IMG-OPT-08 (E-REP-MPIA-MET-1238 0-2, 17-11-2026). This first version uses the LSS
+# modes only (the test description also has IMG narrow-band filter exposures): the WCU
+# lasers through the WCU pinhole (pinhole_lm, 7.5 mas; inside every slit) in the
+# default slit (C-38_1), so each laser line is a spot whose column is its position
+# along the slit. The instrument configuration and test sequence are PLACEHOLDERS.
+# - METIS has two ADCs, conjugated to ZD 25 and 41 deg (IRDB METIS.yaml), in L and M
+#   only. ScopeSim has one (const_90, transmission only): both ADC set-ups use it,
+#   and the SIM injects the ADC's dispersion (see the SIM docstring). adc_key selects
+#   the ADC's entry in nominal_adc (observing config).
+# - tunable_laser_um: as in LSS-OPT-09/10 (PLACEHOLDERS: the tunable laser's range is
+#   not known); fixed laser 3.39 um in L (5.26 um is outside the M trace)
+# - dit / ndit: the pinhole passes much less light than the open slit of LSS-OPT-09/10,
+#   so DITs are longer (run_scenario shortens them if the raw frame peaks > 0.8 sat);
+#   the spot centroids must be good to << 3% of the dispersion span (M: ~0.007 px)
+# - band: L, M (gain_e_per_adu in the observing config, BANDSET card)
+# Every instrument is written out in full (no YAML anchors / merge keys).
+
+instruments:
+
+  L_adc_out:
+    band: L
+    adc_key: adc_out
+    obs_mode: wcu_lss_l
+    obs_filter: L_spec
+    fp_mask: pinhole_lm
+    pp_mask: PPS-CFO2
+    psf_kernel: null # -> PPS-CFO2_WCU
+    nd_filter: null
+    intrapixel_capacitance: true
+    wcu_lamp: laser
+    tunable_laser_um: [2.95, 3.15, 3.6, 3.85, 4.15] # PLACEHOLDER
+    dit: 2.0 # s
+    ndit: 10
+    properties: {"!OBS.adc": false}
+
+  L_adc_zd25:
+    band: L
+    adc_key: adc_zd25
+    obs_mode: wcu_lss_l
+    obs_filter: L_spec
+    fp_mask: pinhole_lm
+    pp_mask: PPS-CFO2
+    psf_kernel: null # -> PPS-CFO2_WCU
+    nd_filter: null
+    intrapixel_capacitance: true
+    wcu_lamp: laser
+    tunable_laser_um: [2.95, 3.15, 3.6, 3.85, 4.15] # PLACEHOLDER
+    dit: 2.0 # s
+    ndit: 10
+    properties: {"!OBS.adc": const_90}
+
+  L_adc_zd41:
+    band: L
+    adc_key: adc_zd41
+    obs_mode: wcu_lss_l
+    obs_filter: L_spec
+    fp_mask: pinhole_lm
+    pp_mask: PPS-CFO2
+    psf_kernel: null # -> PPS-CFO2_WCU
+    nd_filter: null
+    intrapixel_capacitance: true
+    wcu_lamp: laser
+    tunable_laser_um: [2.95, 3.15, 3.6, 3.85, 4.15] # PLACEHOLDER
+    dit: 2.0 # s
+    ndit: 10
+    properties: {"!OBS.adc": const_90}
+
+  M_adc_out:
+    band: M
+    adc_key: adc_out
+    obs_mode: wcu_lss_m
+    obs_filter: M_spec
+    fp_mask: pinhole_lm
+    pp_mask: PPS-CFO2
+    psf_kernel: null # -> PPS-CFO2_WCU
+    nd_filter: null
+    intrapixel_capacitance: true
+    wcu_lamp: laser
+    tunable_laser_um: [4.55, 4.7, 4.85, 5.0, 5.15] # PLACEHOLDER
+    dit: 2.0 # s
+    ndit: 50
+    properties: {"!OBS.adc": false}
+
+  M_adc_zd25:
+    band: M
+    adc_key: adc_zd25
+    obs_mode: wcu_lss_m
+    obs_filter: M_spec
+    fp_mask: pinhole_lm
+    pp_mask: PPS-CFO2
+    psf_kernel: null # -> PPS-CFO2_WCU
+    nd_filter: null
+    intrapixel_capacitance: true
+    wcu_lamp: laser
+    tunable_laser_um: [4.55, 4.7, 4.85, 5.0, 5.15] # PLACEHOLDER
+    dit: 2.0 # s
+    ndit: 50
+    properties: {"!OBS.adc": const_90}
+
+  M_adc_zd41:
+    band: M
+    adc_key: adc_zd41
+    obs_mode: wcu_lss_m
+    obs_filter: M_spec
+    fp_mask: pinhole_lm
+    pp_mask: PPS-CFO2
+    psf_kernel: null # -> PPS-CFO2_WCU
+    nd_filter: null
+    intrapixel_capacitance: true
+    wcu_lamp: laser
+    tunable_laser_um: [4.55, 4.7, 4.85, 5.0, 5.15] # PLACEHOLDER
+    dit: 2.0 # s
+    ndit: 50
+    properties: {"!OBS.adc": const_90}
+
+requirements:
+
+  ADC-OUT:
+    simulate: true
+    # ADC-out baselines: the ANALYSIS measures each ADC's displacement against them
+    instruments: [L_adc_out, M_adc_out]
+    req_id: METIS-2757
+    description: >-
+      ADC out of the beam: baseline laser spot positions along the slit (the
+      instrument's own chromatic shifts), for the ADC displacement x_ADC - x_out.
+    # no limit or cases: one unmodified frame per band
+
+  METIS-2757:
+    simulate: true
+    instruments: [L_adc_zd25, L_adc_zd41, M_adc_zd25, M_adc_zd41]
+    req_id: METIS-2757
+    description: >-
+      Mid-infrared ELT Imager and Spectrograph (METIS) ADC correction shall be better
+      than 3% rms.
+    limit:
+      residual_rms_frac:
+        value: 0.03
+        pass_if: "<="
+        unit: fraction of the nominal dispersion span
+        note: >-
+          rms over the laser lines of (x_ADC - x_out) - nominal displacement, mean
+          removed, / nominal dispersion span (along the slit)
+    # injected: the nominal ADC displacement plus a residual of this rms / span
+    cases:
+      nominal: {inject: {residual_rms_frac: 0.0}}
+      pass: {inject: {residual_rms_frac: 0.01}}
+      fail: {inject: {residual_rms_frac: 0.08}}
